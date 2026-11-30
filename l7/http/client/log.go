@@ -52,11 +52,19 @@ func LogFuncInfo(l *slog.Logger) LogFunc {
 	return l.Info
 }
 
+func LogFuncDebug(l *slog.Logger) LogFunc {
+	return l.Debug
+}
+
+func LogFuncWarn(l *slog.Logger) LogFunc {
+	return l.Warn
+}
+
 func (c *Client) logAttrs(requestOpts *RequestOpts, r *http.Request, code int, attrs ...any) []any {
 	a := []any{
 		slog.String(LogTypeAttr, LogTypeClientVal),
 		slog.String(LogMethodAttr, r.Method),
-		slog.String(LogPathAttr, r.URL.Path),
+		slog.String(LogPathAttr, dropPathParams(r.URL.Path)),
 		slog.String(LogHostAttr, c.host),
 	}
 

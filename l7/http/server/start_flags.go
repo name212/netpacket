@@ -56,6 +56,17 @@ func StartTopLevelFromFlagsSet(root context.Context, bindParams *bind.AddrParams
 	return StartTopLevelFromParsedFlags(root, bindFlags, opts...)
 }
 
+func StartFromFlags(root context.Context, bindParams *bind.AddrParams, opts ...ServerOpt) error {
+	bindFlags, err := bind.InitBindFlags(bindParams, nil)
+	if err != nil {
+		return err
+	}
+
+	flag.Parse()
+
+	return StartFromParsedFlags(root, bindFlags, opts...)
+}
+
 func StartTopLevelFromFlags(root context.Context, bindParams *bind.AddrParams, opts ...ServerOpt) error {
 	return StartTopLevelFromFlagsSet(root, bindParams, nil, opts...)
 }

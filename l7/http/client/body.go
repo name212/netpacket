@@ -5,9 +5,11 @@ package client
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"reflect"
+	"sync/atomic"
 
 	"github.com/name212/netpacket/l7/http/content"
 )
@@ -25,19 +27,30 @@ type ResponseBody struct {
 	contentType content.ContentType
 	logger      *responseBodyReadLogger
 
-	closed bool
+	cancel context.CancelFunc
+
+	closed *atomic.Bool
 }
 
-func newResponseBody(r io.ReadCloser, url, method string, needClose bool, contentType content.ContentType) *ResponseBody {
+func newResponseBody(r io.ReadCloser, cancel context.CancelFunc, needClose bool, contentType content.ContentType) *ResponseBody {
 	return &ResponseBody{
 		reader:      r,
-		url:         url,
-		method:      method,
 		needClose:   needClose,
-		closed:      false,
+		closed:      &atomic.Bool{},
 		contentType: contentType,
 		logger:      nil,
+		cancel:      cancel,
 	}
+}
+
+func (r *ResponseBody) withURL(u string) *ResponseBody {
+	r.url = u
+	return r
+}
+
+func (r *ResponseBody) withMethod(m string) *ResponseBody {
+	r.method = m
+	return r
 }
 
 //nolint:unparam
@@ -206,21 +219,9 @@ func (r *ResponseBody) Close() error {
 		return nil
 	}
 
-	if r.closed {
-		return nil
-	}
-
-	defer func() {
-		r.closed = true
-	}()
-
 	if err := r.close(); err != nil {
-		r.closed = true
-
 		return r.appendErrClose(nil, err)
 	}
-
-	r.closed = true
 
 	return nil
 }
@@ -260,11 +261,17 @@ func (r *ResponseBody) readBytes(msg string) ([]byte, error) {
 }
 
 func (r *ResponseBody) close() error {
-	return r.reader.Close()
+	if !r.closed.CompareAndSwap(false, true) {
+		return nil
+	}
+
+	err := r.reader.Close()
+	r.cancel()
+	return err
 }
 
 func (r *ResponseBody) isClosed(msg string) error {
-	if r.closed {
+	if r.closed.Load() {
 		if msg != "" {
 			return r.readError(msg, ErrClosed)
 		}
