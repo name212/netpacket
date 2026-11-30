@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/name212/netpacket/l7/http/client/pool"
 	"github.com/name212/netpacket/l7/http/content"
@@ -169,12 +170,7 @@ func NewClientForURL(u *url.URL, opts ...ClientOpt) (*Client, error) {
 }
 
 func (c *Client) Get(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
-	return c.do(
-		parent,
-		http.MethodGet,
-		c.pathURL(path),
-		opts,
-	)
+	return c.do(parent, http.MethodGet, path, opts)
 }
 
 func Get(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
@@ -196,12 +192,7 @@ func GetURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBo
 }
 
 func (c *Client) Post(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
-	return c.do(
-		parent,
-		http.MethodPost,
-		c.pathURL(path),
-		opts,
-	)
+	return c.do(parent, http.MethodPost, path, opts)
 }
 
 func Post(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
@@ -223,12 +214,7 @@ func PostURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseB
 }
 
 func (c *Client) Head(parent context.Context, path string, opts ...RequestOpt) error {
-	r, err := c.do(
-		parent,
-		http.MethodHead,
-		c.pathURL(path),
-		opts,
-	)
+	r, err := c.do(parent, http.MethodHead, path, opts)
 
 	err = appendErr(err, r.Close())
 
@@ -254,12 +240,7 @@ func HeadURL(parent context.Context, u *url.URL, opts ...RequestOpt) error {
 }
 
 func (c *Client) Delete(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
-	return c.do(
-		parent,
-		http.MethodDelete,
-		c.pathURL(path),
-		opts,
-	)
+	return c.do(parent, http.MethodDelete, path, opts)
 }
 
 func Delete(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
@@ -281,12 +262,7 @@ func DeleteURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*Respons
 }
 
 func (c *Client) Put(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
-	return c.do(
-		parent,
-		http.MethodPut,
-		c.pathURL(path),
-		opts,
-	)
+	return c.do(parent, http.MethodPut, path, opts)
 }
 
 func Put(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
@@ -308,12 +284,7 @@ func PutURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBo
 }
 
 func (c *Client) Patch(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
-	return c.do(
-		parent,
-		http.MethodPatch,
-		c.pathURL(path),
-		opts,
-	)
+	return c.do(parent, http.MethodPatch, path, opts)
 }
 
 func Patch(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
@@ -351,19 +322,9 @@ func (c *Client) prepareClient(cl *http.Client, requestOpts *RequestOpts) *http.
 	return cl
 }
 
-func (c *Client) pathURL(path string) *url.URL {
-	return &url.URL{
-		Path: path,
-	}
-}
-
-func (c *Client) prepareRequestOpts(method string, u *url.URL, opts []RequestOpt) (*RequestOpts, string, error) {
-	if u == nil {
-		return nil, "", fmt.Errorf("empty url for host '%s' with method %s", c.host, method)
-	}
-
-	if u.Path == "" {
-		return nil, "", fmt.Errorf("empty url for host '%s' with method %s", c.host, method)
+func (c *Client) prepareRequestOpts(method string, path string, opts []RequestOpt) (*RequestOpts, string, error) {
+	if path == "" {
+		path = ""
 	}
 
 	requestOpts := newRequestOpts()
@@ -376,7 +337,10 @@ func (c *Client) prepareRequestOpts(method string, u *url.URL, opts []RequestOpt
 		o(requestOpts)
 	}
 
-	rURL := copyURL(u)
+	rURL, err := url.Parse(path)
+	if err != nil {
+		return nil, "", fmt.Errorf("cannot parse path as url")
+	}
 	rURL.Scheme = requestOpts.scheme
 	rURL = c.hostURLPreparator(rURL)
 	rURL = c.urlPreparator(rURL)
@@ -384,7 +348,11 @@ func (c *Client) prepareRequestOpts(method string, u *url.URL, opts []RequestOpt
 	urlStr := rURL.String()
 
 	if _, err := url.Parse(urlStr); err != nil {
-		return nil, "", c.err("url is incorrect", err, method, u.Path)
+		return nil, "", c.err("url is incorrect", err, method, rURL.Path)
+	}
+
+	if err := IsFullAndValid(rURL); err != nil {
+		return nil, "", err
 	}
 
 	return requestOpts, urlStr, nil
@@ -405,13 +373,13 @@ func (c *Client) getRequest(method, rURL string, requestOpts *RequestOpts) (*htt
 	return res, nil
 }
 
-func (c *Client) do(parent context.Context, method string, u *url.URL, opts []RequestOpt) (*ResponseBody, error) {
-	requestOpts, urlStr, err := c.prepareRequestOpts(method, u, opts)
+func (c *Client) do(parent context.Context, method, path string, opts []RequestOpt) (*ResponseBody, error) {
+	requestOpts, urlStr, err := c.prepareRequestOpts(method, path, opts)
 	if err != nil {
 		return nil, err
 	}
 
-	passedPath := u.Path
+	passedPath := path
 	if passedPath == "" {
 		passedPath = "/"
 	}
@@ -419,7 +387,7 @@ func (c *Client) do(parent context.Context, method string, u *url.URL, opts []Re
 	cl := c.clientsPool.Get()
 	restoreCl := cl
 	if cl == nil {
-		return nil, c.err("cannot get client", fmt.Errorf("pool return nil"), method, u.Path)
+		return nil, c.err("cannot get client", fmt.Errorf("pool return nil"), method, path)
 	}
 
 	defer func() {
@@ -438,9 +406,11 @@ func (c *Client) do(parent context.Context, method string, u *url.URL, opts []Re
 			return nil, c.err("cannot create http request", err, method, passedPath)
 		}
 
-		response, err := c.runRequest(parent, cl, r, requestOpts)
+		response, cancel, err := c.runRequest(parent, cl, r, requestOpts)
 
 		if err != nil {
+			cancel()
+
 			var retryErr error
 			if requestOpts.retrier != nil {
 				retryErr = requestOpts.retrier.makeRetry(parent, err, 0)
@@ -461,11 +431,10 @@ func (c *Client) do(parent context.Context, method string, u *url.URL, opts []Re
 		if !value.IsNil(response.Body) {
 			respBody = newResponseBody(
 				response.Body,
-				r.URL.Host,
-				method,
+				cancel,
 				requestOpts.autoCloseResponseBody,
 				content.ResponseContentType(response),
-			)
+			).withMethod(method).withURL(r.URL.Host)
 		}
 
 		var retryErr error
@@ -550,7 +519,7 @@ func (c *Client) err(msg string, errR error, method, passedPath string) error {
 		"%s '%s %s' to server '%s': %w",
 		msg,
 		method,
-		passedPath,
+		dropPathParams(passedPath),
 		c.host,
 		errR,
 	)
@@ -567,15 +536,17 @@ func (c *Client) errRequest(requestOpts *RequestOpts, msg string, errR error, r 
 	return res
 }
 
-func (c *Client) runRequest(parent context.Context, cl *http.Client, r *http.Request, requestOpts *RequestOpts) (*http.Response, error) {
+func (c *Client) runRequest(parent context.Context, cl *http.Client, r *http.Request, requestOpts *RequestOpts) (*http.Response, context.CancelFunc, error) {
 	c.log(requestOpts, "start request", LogFuncInfo, r, 0)
+	c.log(requestOpts, "start request, full url", LogFuncDebug, r, 0, slog.String("full_url", r.URL.String()))
 
 	ctx, cancel := context.WithTimeout(parent, requestOpts.timeout)
-	defer cancel()
 
 	r = r.WithContext(ctx)
 
-	return cl.Do(r)
+	resp, err := cl.Do(r)
+
+	return resp, cancel, err
 }
 
 func appendErr(err, err2 error) error {
@@ -588,4 +559,8 @@ func appendErr(err, err2 error) error {
 	}
 
 	return fmt.Errorf("%w; %w", err, err2)
+}
+
+func dropPathParams(p string) string {
+	return strings.Split(p, "?")[0]
 }

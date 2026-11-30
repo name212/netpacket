@@ -8,33 +8,32 @@ import (
 	"net/url"
 )
 
-func CopyURL(u *url.URL) *url.URL {
-	n, err := url.Parse(u.String())
-	if err != nil {
-		n = copyURL(u)
-	}
-
-	return n
-}
-
 func DummyURLPreparator(u *url.URL) *url.URL {
 	return u
 }
 
-func copyURL(u *url.URL) *url.URL {
-	return &url.URL{
-		Scheme:      u.Scheme,
-		Host:        u.Host,
-		User:        u.User,
-		Path:        u.Path,
-		RawPath:     u.RawPath,
-		RawQuery:    u.RawQuery,
-		Opaque:      u.Opaque,
-		Fragment:    u.Fragment,
-		RawFragment: u.RawFragment,
-		OmitHost:    u.OmitHost,
-		ForceQuery:  u.ForceQuery,
+func IsFullAndValid(u *url.URL) error {
+	hasScheme := false
+	invalidScheme := false
+	hasHost := false
+
+	if u.Scheme == "" {
+		hasScheme = true
+	} else {
+		if u.Scheme != schemeHTTP && u.Scheme != schemeHTTPS {
+			invalidScheme = true
+		}
 	}
+
+	if u.Host == "" {
+		hasHost = true
+	}
+
+	if hasHost || hasScheme || invalidScheme {
+		return fmt.Errorf("url is not full, has scheme %v, invalid scheme %v, has host %v", hasScheme, invalidScheme, hasHost)
+	}
+
+	return nil
 }
 
 func GetFullPathFromURL(u *url.URL) string {
