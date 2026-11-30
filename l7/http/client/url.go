@@ -19,10 +19,8 @@ func IsFullAndValid(u *url.URL) error {
 
 	if u.Scheme == "" {
 		hasScheme = true
-	} else {
-		if u.Scheme != schemeHTTP && u.Scheme != schemeHTTPS {
-			invalidScheme = true
-		}
+	} else if u.Scheme != schemeHTTP && u.Scheme != schemeHTTPS {
+		invalidScheme = true
 	}
 
 	if u.Host == "" {
