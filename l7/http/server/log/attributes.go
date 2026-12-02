@@ -21,7 +21,7 @@ const (
 	LogTypeAttr     = log.LogTypeAttr
 	BindAddrAttr    = "bind_addr"
 
-	ErrAttr = log.LogTypeAttr
+	ErrAttr = "error"
 
 	PanicAttr      = "panic"
 	PanicTraceAttr = "trace"
