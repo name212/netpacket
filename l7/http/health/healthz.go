@@ -13,8 +13,8 @@ import (
 
 const HealthCmd = "_health"
 
-func DoHealthZ(ctx context.Context, addr *bind.Addr, logger ...*slog.Logger) error {
-	return doHealth(ctx, addr, server.HealthZPath, logger)
+func DoHealthZ(ctx context.Context, addr *bind.Addr, opts ...HealthRequestOpt) error {
+	return doHealth(ctx, addr, server.HealthZPath, opts...)
 }
 
 func DoHealthZFromFlags(ctx context.Context, f *bind.AddrFlags, logger ...*slog.Logger) error {
@@ -23,7 +23,7 @@ func DoHealthZFromFlags(ctx context.Context, f *bind.AddrFlags, logger ...*slog.
 		return err
 	}
 
-	return DoHealthZ(ctx, addr, logger...)
+	return DoHealthZ(ctx, addr, withLoggers(logger))
 }
 
 func DoHealthZAsCmd(p *bind.AddrParams, cmdName string, logger ...*slog.Logger) {

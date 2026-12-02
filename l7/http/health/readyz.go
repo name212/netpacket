@@ -13,8 +13,8 @@ import (
 
 const ReadyCmd = "_ready"
 
-func DoReadyZ(ctx context.Context, addr *bind.Addr, logger ...*slog.Logger) error {
-	return doHealth(ctx, addr, server.ReadyZPath, logger)
+func DoReadyZ(ctx context.Context, addr *bind.Addr, opts ...HealthRequestOpt) error {
+	return doHealth(ctx, addr, server.ReadyZPath, opts...)
 }
 
 func DoReadyZFromFlags(ctx context.Context, f *bind.AddrFlags, logger ...*slog.Logger) error {
@@ -23,7 +23,7 @@ func DoReadyZFromFlags(ctx context.Context, f *bind.AddrFlags, logger ...*slog.L
 		return err
 	}
 
-	return DoHealthZ(ctx, addr, logger...)
+	return DoHealthZ(ctx, addr, withLoggers(logger))
 }
 
 func DoReadyZAsCmd(p *bind.AddrParams, cmdName string, logger ...*slog.Logger) {

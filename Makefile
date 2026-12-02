@@ -13,6 +13,8 @@ lint: go/lint ## Lint
 
 lint/fix: go/lint/fix ## Fix lint
 
+license: go/check/license ## Check license comment added
+
 test: go/test ## Run tests
 
-.PHONY: repo/upgrade/makefile-go lint lint/fix test
+.PHONY: repo/upgrade/makefile-go lint lint/fix test license

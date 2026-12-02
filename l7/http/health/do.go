@@ -17,11 +17,22 @@ import (
 	"github.com/name212/netpacket/l7/params/bind"
 )
 
-var userAgentOpt = client.WithUserAgent("health-checker/0.0")
+const DefaultUserAgent = "health-checker/0.0"
+
 var timeoutOpt = client.WithTimeout(3 * time.Second)
 
-func doHealth(ctx context.Context, addr *bind.Addr, path string, logger []*slog.Logger) error {
-	l, msg := getLogger(path, logger)
+func doHealth(ctx context.Context, addr *bind.Addr, path string, opts ...HealthRequestOpt) error {
+	opt := &HealthRequestOpts{
+		userAgent: DefaultUserAgent,
+	}
+
+	for _, o := range opts {
+		o(opt)
+	}
+
+	l, msg := getLogger(path, opt.logger)
+
+	userAgentOpt := client.WithUserAgent(opt.userAgent)
 
 	err := client.Head(ctx, addr, path, userAgentOpt, timeoutOpt, client.WithLogger(l))
 	if err != nil {
@@ -53,7 +64,7 @@ func doHealthAsCmd(p *bind.AddrParams, cmdName, path string, logger []*slog.Logg
 	ctx, cancel := server.HandleTermSignalsCtx(context.Background())
 	defer cancel()
 
-	if err := doHealth(ctx, addr, path, logger); err != nil {
+	if err := doHealth(ctx, addr, path, withLoggers(logger)); err != nil {
 		logAndExitError(path, err, logger)
 		return
 	}
