@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/name212/netpacket/l7/http/client"
@@ -17,9 +18,17 @@ import (
 	"github.com/name212/netpacket/l7/params/bind"
 )
 
-const DefaultUserAgent = "health-checker/0.0"
+const (
+	DefaultUserAgent   = "health-checker/0.0"
+	HTTPSEnableEnvName = "__HEALTH_CHECK_HTTPS"
+	HTTPSEnvEnvName    = "__HEALTH_CHECK_HTTPS_ENV_NAME"
+)
 
-var timeoutOpt = client.WithTimeout(3 * time.Second)
+var (
+	timeoutOpt  = client.WithTimeout(3 * time.Second)
+	insecureOpt = client.WithInsecure()
+	httpsOpt    = client.WithHTTPS()
+)
 
 func doHealth(ctx context.Context, addr *bind.Addr, path string, opts ...HealthRequestOpt) error {
 	opt := &HealthRequestOpts{
@@ -34,7 +43,17 @@ func doHealth(ctx context.Context, addr *bind.Addr, path string, opts ...HealthR
 
 	userAgentOpt := client.WithUserAgent(opt.userAgent)
 
-	err := client.Head(ctx, addr, path, userAgentOpt, timeoutOpt, client.WithLogger(l))
+	cOpts := []client.RequestOpt{
+		userAgentOpt,
+		timeoutOpt,
+		client.WithLogger(l),
+	}
+
+	if opt.https {
+		cOpts = append(cOpts, httpsOpt, insecureOpt)
+	}
+
+	err := client.Head(ctx, addr, path, cOpts...)
 	if err != nil {
 		return fmt.Errorf("server '%s' is not %s: %w", addr.Addr(), msg, err)
 	}
@@ -64,7 +83,13 @@ func doHealthAsCmd(p *bind.AddrParams, cmdName, path string, logger []*slog.Logg
 	ctx, cancel := server.HandleTermSignalsCtx(context.Background())
 	defer cancel()
 
-	if err := doHealth(ctx, addr, path, withLoggers(logger)); err != nil {
+	opts := []HealthRequestOpt{
+		withLoggers(logger),
+	}
+
+	opts = fillHTTPSOpts(opts)
+
+	if err := doHealth(ctx, addr, path, opts...); err != nil {
 		logAndExitError(path, err, logger)
 		return
 	}
@@ -115,4 +140,28 @@ func getMsg(path string) string {
 	}
 
 	return msg
+}
+
+func isEnvTrue(v string) bool {
+	if v == "" {
+		return false
+	}
+
+	v = strings.ToLower(v)
+
+	return v == "true" || v == "1"
+}
+
+func fillHTTPSOpts(opts []HealthRequestOpt) []HealthRequestOpt {
+	if e := os.Getenv(HTTPSEnableEnvName); isEnvTrue(e) {
+		return append(opts, WithHTTPS())
+	}
+
+	if envName := os.Getenv(HTTPSEnvEnvName); envName != "" {
+		if e := os.Getenv(envName); isEnvTrue(e) {
+			return append(opts, WithHTTPS())
+		}
+	}
+
+	return opts
 }
