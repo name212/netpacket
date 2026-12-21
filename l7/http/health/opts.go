@@ -8,6 +8,7 @@ import "log/slog"
 type HealthRequestOpts struct {
 	logger    []*slog.Logger
 	userAgent string
+	https     bool
 }
 
 type HealthRequestOpt func(o *HealthRequestOpts)
@@ -17,6 +18,12 @@ func WithLogger(logger *slog.Logger) HealthRequestOpt {
 		if logger != nil {
 			o.logger = []*slog.Logger{logger}
 		}
+	}
+}
+
+func WithHTTPS() HealthRequestOpt {
+	return func(o *HealthRequestOpts) {
+		o.https = true
 	}
 }
 
