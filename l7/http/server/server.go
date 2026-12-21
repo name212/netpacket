@@ -94,12 +94,21 @@ func (s *server) start(ctx context.Context) error {
 		_ = s.shutdown(nil)
 	}()
 
-	s.logger.Info("Server started")
-
 	var shutdownErr error
-	if err := s.httpServer.Serve(listener); err != nil {
-		if !errors.Is(err, http.ErrServerClosed) {
-			shutdownErr = fmt.Errorf("server closed with error: %v", err)
+
+	if s.httpServer.TLSConfig != nil {
+		s.logger.Info("Starting server with TLS")
+		if err := s.httpServer.ServeTLS(listener, "", ""); err != nil {
+			if !errors.Is(err, http.ErrServerClosed) {
+				shutdownErr = fmt.Errorf("server closed with error: %v", err)
+			}
+		}
+	} else {
+		s.logger.Info("Starting server")
+		if err := s.httpServer.Serve(listener); err != nil {
+			if !errors.Is(err, http.ErrServerClosed) {
+				shutdownErr = fmt.Errorf("server closed with error: %v", err)
+			}
 		}
 	}
 

@@ -14,6 +14,17 @@ import (
 	"github.com/name212/netpacket/utils/value"
 )
 
+const (
+	DefaultTLSVersion = htls.VersionTLS13
+)
+
+var (
+	DefaultTLSCurves = []htls.CurveID{
+		htls.X25519,
+		htls.CurveP256,
+	}
+)
+
 type PanicHandler func(err any, trace string)
 
 func DummyPanicHandler(any, string) {}
@@ -159,6 +170,16 @@ func WithHeadersOpts(h *HeadersOpts) ServerOpt {
 func WithTLS(t *htls.Config) ServerOpt {
 	return func(so *ServerOpts) {
 		if t != nil {
+			c := t.Clone()
+
+			if c.MinVersion <= 0 {
+				c.MinVersion = DefaultTLSVersion
+			}
+
+			if len(c.CurvePreferences) == 0 {
+				c.CurvePreferences = defaultTLSCurves()
+			}
+
 			so.tls = t
 		}
 	}
@@ -176,7 +197,9 @@ func WithTLSKeys(certPath string, keyPath string) (ServerOpt, error) {
 	}
 
 	cfg := &htls.Config{
-		Certificates: []htls.Certificate{certs},
+		Certificates:     []htls.Certificate{certs},
+		MinVersion:       DefaultTLSVersion,
+		CurvePreferences: defaultTLSCurves(),
 	}
 
 	return func(so *ServerOpts) {
@@ -299,4 +322,10 @@ func (h *HTTP2Opts) EnableUnencrypted() *HTTP2Opts {
 func (h *HTTP2Opts) OnlyHTTP2() *HTTP2Opts {
 	h.only = true
 	return h
+}
+
+func defaultTLSCurves() []htls.CurveID {
+	cpy := make([]htls.CurveID, len(DefaultTLSCurves))
+	copy(cpy, DefaultTLSCurves)
+	return cpy
 }
