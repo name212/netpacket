@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/name212/netpacket/l7/http/server/cert"
 	"github.com/name212/netpacket/l7/http/server/log"
 	"github.com/name212/netpacket/utils/value"
 )
@@ -26,6 +27,7 @@ type server struct {
 	logger     *log.Logger
 	l          listener
 	shutdownCh chan struct{}
+	tls        cert.TLSConfigGetter
 }
 
 type listener interface {
@@ -52,16 +54,18 @@ func newServer(bindAddr BindAddr, handler http.Handler, logger *log.Logger, opts
 		s.IdleTimeout = opts.timeouts.idle
 	}
 
+	tls := opts.tls
+
+	if logger != nil {
+		tls.WithLogger(logger.Logger)
+	}
+
 	if opts.http2 != nil {
-		if !opts.protocols.UnencryptedHTTP2() && opts.tls == nil {
+		if !opts.protocols.UnencryptedHTTP2() && opts.tls.GetTLSConfig() == nil {
 			return nil, fmt.Errorf("tls config not passed when http2 enabled")
 		}
 
 		s.HTTP2 = opts.http2.cfg
-	}
-
-	if opts.tls != nil {
-		s.TLSConfig = opts.tls
 	}
 
 	s.ErrorLog = logger.ServerErrorLogger()
@@ -80,6 +84,7 @@ func newServer(bindAddr BindAddr, handler http.Handler, logger *log.Logger, opts
 		logger:     logger,
 		l:          l,
 		shutdownCh: make(chan struct{}),
+		tls:        tls,
 	}, nil
 }
 
@@ -96,7 +101,11 @@ func (s *server) start(ctx context.Context) error {
 
 	var shutdownErr error
 
-	if s.httpServer.TLSConfig != nil {
+	tls := s.tls.GetTLSConfig()
+
+	if tls != nil {
+		s.httpServer.TLSConfig = tls
+		s.tls.StartReloader(ctx)
 		s.logger.Info("Starting server with TLS")
 		if err := s.httpServer.ServeTLS(listener, "", ""); err != nil {
 			if !errors.Is(err, http.ErrServerClosed) {

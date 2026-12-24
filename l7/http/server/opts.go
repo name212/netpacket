@@ -5,24 +5,13 @@ package server
 
 import (
 	htls "crypto/tls"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/name212/netpacket/l7/http/server/cert"
 	"github.com/name212/netpacket/l7/http/server/middleware"
 	"github.com/name212/netpacket/utils/value"
-)
-
-const (
-	DefaultTLSVersion = htls.VersionTLS13
-)
-
-var (
-	DefaultTLSCurves = []htls.CurveID{
-		htls.X25519,
-		htls.CurveP256,
-	}
 )
 
 type PanicHandler func(err any, trace string)
@@ -60,7 +49,7 @@ type (
 		readyZ         ReadyZHandler
 		timeouts       *Timeouts
 		headersOpts    *HeadersOpts
-		tls            *htls.Config
+		tls            cert.TLSConfigGetter
 		http2          *HTTP2Opts
 		protocols      *http.Protocols
 		noAccessLogs   bool
@@ -84,7 +73,7 @@ func newServerOpts() *ServerOpts {
 		parentLogger:   nil,
 		timeouts:       NewTimeouts(),
 		headersOpts:    NewHeadersOpts(),
-		tls:            nil,
+		tls:            cert.NewDirectTLSConfigGetter(nil),
 		http2:          nil,
 		protocols:      p,
 		noAccessLogs:   false,
@@ -170,40 +159,27 @@ func WithHeadersOpts(h *HeadersOpts) ServerOpt {
 func WithTLS(t *htls.Config) ServerOpt {
 	return func(so *ServerOpts) {
 		if t != nil {
-			c := t.Clone()
-
-			if c.MinVersion <= 0 {
-				c.MinVersion = DefaultTLSVersion
-			}
-
-			if len(c.CurvePreferences) == 0 {
-				c.CurvePreferences = defaultTLSCurves()
-			}
-
-			so.tls = t
+			so.tls = cert.NewDirectTLSConfigGetter(t)
 		}
 	}
 }
 
-func WithTLSKeys(certPath string, keyPath string) (ServerOpt, error) {
-	certs, err := htls.LoadX509KeyPair(certPath, keyPath)
-	if err != nil {
-		return nil, fmt.Errorf(
-			"cannot load server certificates from cert path '%s' and key path '%s': %w",
-			certPath,
-			keyPath,
-			err,
-		)
+func WithTLSGetter(getter cert.TLSConfigGetter) ServerOpt {
+	return func(so *ServerOpts) {
+		if getter != nil {
+			so.tls = getter
+		}
 	}
+}
 
-	cfg := &htls.Config{
-		Certificates:     []htls.Certificate{certs},
-		MinVersion:       DefaultTLSVersion,
-		CurvePreferences: defaultTLSCurves(),
+func WithTLSKeys(certPath string, keyPath string, reloadDur ...time.Duration) (ServerOpt, error) {
+	getter, err := cert.NewFileTLSConfigGetter(certPath, keyPath, reloadDur...)
+	if err != nil {
+		return nil, err
 	}
 
 	return func(so *ServerOpts) {
-		so.tls = cfg
+		so.tls = getter
 	}, nil
 }
 
@@ -322,10 +298,4 @@ func (h *HTTP2Opts) EnableUnencrypted() *HTTP2Opts {
 func (h *HTTP2Opts) OnlyHTTP2() *HTTP2Opts {
 	h.only = true
 	return h
-}
-
-func defaultTLSCurves() []htls.CurveID {
-	cpy := make([]htls.CurveID, len(DefaultTLSCurves))
-	copy(cpy, DefaultTLSCurves)
-	return cpy
 }
