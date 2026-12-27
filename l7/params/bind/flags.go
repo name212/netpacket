@@ -18,6 +18,8 @@ const (
 	unixSocketModeMsgSuf = "unix socket mode"
 )
 
+// AddrFlags holds registered [params.Param] definitions for resolving a bind address
+// from CLI flags and environment variables.
 type AddrFlags struct {
 	fullBindAddrParam   *params.Param
 	bindHostParam       *params.Param

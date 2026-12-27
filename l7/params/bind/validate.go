@@ -10,6 +10,8 @@ import (
 	"strconv"
 )
 
+// ValidateBindFullAddr validates addr as either a "unix:<path>" socket address
+// or a valid "host:port" network endpoint.
 func ValidateBindFullAddr(addr string) error {
 	a := NewAddr(addr)
 
@@ -34,11 +36,13 @@ func ValidateBindFullAddr(addr string) error {
 	return nil
 }
 
+// ValidateBindHost validates that bindHost is a syntactically valid IPv4 or IPv6 address.
 func ValidateBindHost(bindHost string) error {
 	_, err := netip.ParseAddr(bindHost)
 	return checkErrValidate(hostMsgSuf, err)
 }
 
+// ValidateBindPort validates that bindPort is a base-10 integer in the range 1..65535.
 func ValidateBindPort(bindPort string) error {
 	portInt, err := strconv.ParseUint(bindPort, 10, 16)
 	if err != nil {
@@ -54,6 +58,7 @@ func ValidateBindPort(bindPort string) error {
 
 const maxUnixMode = 0o777
 
+// ValidateUnixSocketMode validates that mode is an octal file permission string in the range 1..777.
 func ValidateUnixSocketMode(mode string) error {
 	_, err := validateUnixSocketMode(mode)
 	return err
