@@ -3,6 +3,7 @@
 
 package content
 
+// Structured data interchange MIME content types (JSON, YAML, XML, CSV).
 const (
 	TypeJSON    ContentType = "application/json"
 	TypeLDJSON  ContentType = "application/ld+json"

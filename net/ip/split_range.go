@@ -13,8 +13,8 @@ import (
 	"net/netip"
 )
 
-// SplitRangeToSubnets
-// returns all subnets (summarize) from IP addresses range
+// SplitRangeToSubnets summarizes the inclusive IP address range [first, second] into a sequence of minimal CIDR prefixes.
+// Both first and second must belong to the same address family (both IPv4 or both IPv6) and first must not exceed second.
 // based on python ipaddress.summarize_address_range function
 // https://github.com/python/cpython/blob/8a5e24a6049338b928f52af79fc610e5b9b2f3fa/Lib/ipaddress.py#L197
 // IP's should has same type IPv4 or IPv6 both

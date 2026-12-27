@@ -11,6 +11,7 @@ import (
 	"github.com/name212/netpacket/l7/http/server/middleware"
 )
 
+// Default client timeout and response body logging size constants.
 const (
 	DefaultTimeoutSeconds = 10
 	DefaultLogBodyLimit   = int64(2 * 1024)
@@ -22,8 +23,10 @@ const (
 	schemeHTTPS = "https"
 )
 
+// Headers is a map of HTTP header names to values attached to outgoing requests.
 type Headers = map[string]string
 
+// ClientOpts stores default request configuration applied to all requests made by a [Client].
 type ClientOpts struct {
 	headers               Headers
 	timeout               time.Duration
@@ -39,6 +42,7 @@ type ClientOpts struct {
 	insecure              bool
 }
 
+// ClientOpt mutates [ClientOpts] when constructing a [Client].
 type ClientOpt func(o *ClientOpts)
 
 func newClientOpts() *ClientOpts {
@@ -57,6 +61,7 @@ func newClientOpts() *ClientOpts {
 	}
 }
 
+// WithClientTimeout sets the default per-attempt request timeout on the client.
 func WithClientTimeout(timeout time.Duration) ClientOpt {
 	return func(o *ClientOpts) {
 		if timeout > 0 {
@@ -65,6 +70,7 @@ func WithClientTimeout(timeout time.Duration) ClientOpt {
 	}
 }
 
+// WithClientLogger attaches a structured [*slog.Logger] to the client.
 func WithClientLogger(logger *slog.Logger) ClientOpt {
 	return func(o *ClientOpts) {
 		if logger != nil {
@@ -73,12 +79,14 @@ func WithClientLogger(logger *slog.Logger) ClientOpt {
 	}
 }
 
+// WithClientNoReplaceHost preserves the Host header/URL host instead of overwriting it with the dial address.
 func WithClientNoReplaceHost() ClientOpt {
 	return func(o *ClientOpts) {
 		o.noReplaceHost = true
 	}
 }
 
+// WithClientStatusChecker sets the default [StatusChecker] predicate used to validate HTTP response codes.
 func WithClientStatusChecker(c StatusChecker) ClientOpt {
 	return func(o *ClientOpts) {
 		if c != nil {
@@ -87,6 +95,7 @@ func WithClientStatusChecker(c StatusChecker) ClientOpt {
 	}
 }
 
+// WithClientURLPreparator sets a callback to mutate request URLs before dispatch.
 func WithClientURLPreparator(p URLPreparator) ClientOpt {
 	return func(o *ClientOpts) {
 		if p != nil {
@@ -95,6 +104,7 @@ func WithClientURLPreparator(p URLPreparator) ClientOpt {
 	}
 }
 
+// WithClientUserID sets a default X-User-ID header on all requests sent by the client.
 func WithClientUserID(id string) ClientOpt {
 	return func(o *ClientOpts) {
 		if id != "" {
@@ -103,6 +113,7 @@ func WithClientUserID(id string) ClientOpt {
 	}
 }
 
+// WithClientUserAgent sets a default User-Agent header on all requests sent by the client.
 func WithClientUserAgent(a string) ClientOpt {
 	return func(o *ClientOpts) {
 		if a != "" {
@@ -111,30 +122,35 @@ func WithClientUserAgent(a string) ClientOpt {
 	}
 }
 
+// WithClientHTTPS configures the client to use the "https" URL scheme by default.
 func WithClientHTTPS() ClientOpt {
 	return func(o *ClientOpts) {
 		o.scheme = schemeHTTPS
 	}
 }
 
+// WithClientInsecure disables TLS certificate verification for HTTPS requests.
 func WithClientInsecure() ClientOpt {
 	return func(o *ClientOpts) {
 		o.insecure = true
 	}
 }
 
+// WithClientHeaders merges default HTTP headers h into the client configuration.
 func WithClientHeaders(h Headers) ClientOpt {
 	return func(o *ClientOpts) {
 		o.addHeaders(h)
 	}
 }
 
+// WithClientNoAutoCloseResponseBody disables automatic closing of [ResponseBody] after helper reads.
 func WithClientNoAutoCloseResponseBody() ClientOpt {
 	return func(o *ClientOpts) {
 		o.autoCloseResponseBody = false
 	}
 }
 
+// WithClientLogResponseBodyWhenError configures log level l and byte limit for logging error response bodies.
 func WithClientLogResponseBodyWhenError(l slog.Level, limit int64) ClientOpt {
 	return func(o *ClientOpts) {
 		o.logBodyErr = l
@@ -144,30 +160,35 @@ func WithClientLogResponseBodyWhenError(l slog.Level, limit int64) ClientOpt {
 	}
 }
 
+// WithClientNoLogResponseBodyWhenError disables logging response bodies on failed requests.
 func WithClientNoLogResponseBodyWhenError() ClientOpt {
 	return func(o *ClientOpts) {
 		o.logBodyErr = noLogBodyLevel
 	}
 }
 
+// WithClientRetryAttempts enables automatic retries up to attempts times with fixed sleep delay.
 func WithClientRetryAttempts(attempts int, sleep time.Duration, retryStatusCodes ...int) ClientOpt {
 	return func(o *ClientOpts) {
 		o.retrier = NewAttemptsRetries(attempts, sleep, LogFuncErr, retryStatusCodes...)
 	}
 }
 
+// WithClientRetryAttemptsDefaultSleep enables automatic retries using [RetryDefaultSleep] between attempts.
 func WithClientRetryAttemptsDefaultSleep(attempts int, retryStatusCodes ...int) ClientOpt {
 	return func(o *ClientOpts) {
 		o.retrier = NewAttemptsRetries(attempts, RetryDefaultSleep, LogFuncErr, retryStatusCodes...)
 	}
 }
 
+// WithClientRetrier attaches a custom [Retrier] to the client.
 func WithClientRetrier(r *Retrier) ClientOpt {
 	return func(o *ClientOpts) {
 		o.retrier = r
 	}
 }
 
+// StatusChecker200X reports whether code is in the 2xx range (200 <= code < 299).
 func StatusChecker200X(code int) bool {
 	return code >= 200 && code < 299
 }

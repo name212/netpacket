@@ -10,24 +10,30 @@ import (
 	"github.com/name212/netpacket/l7/http/content"
 )
 
+// Sentinel error and default registry used for content-type-based response decoding.
 var (
+	// ErrUnmarshalerNotFound is returned when no [Unmarshaler] is registered for a response's [content.ContentType].
 	ErrUnmarshalerNotFound = fmt.Errorf("unmarshaler not found")
 
 	defaultUnmarshalerConsumer = NewUnmarshalerConsumer(json.Unmarshal)
 )
 
+// Unmarshaler decodes raw response bytes into the value pointed to by v.
 type Unmarshaler func([]byte, any) error
 
+// UnmarshalerConsumer maps [content.ContentType] values to [Unmarshaler] functions.
 type UnmarshalerConsumer struct {
 	m map[content.ContentType]Unmarshaler
 }
 
+// SetDefaultUnmarshalerConsumer replaces the package-default [UnmarshalerConsumer] used by [ResponseBody.ReadAs].
 func SetDefaultUnmarshalerConsumer(c *UnmarshalerConsumer) {
 	if c != nil {
 		defaultUnmarshalerConsumer = c
 	}
 }
 
+// NewUnmarshalerConsumer creates an [UnmarshalerConsumer] pre-registered for JSON and optional text unmarshalers.
 func NewUnmarshalerConsumer(textUnmarshaler ...Unmarshaler) *UnmarshalerConsumer {
 	r := &UnmarshalerConsumer{
 		m: make(map[content.ContentType]Unmarshaler),
@@ -46,6 +52,7 @@ func NewUnmarshalerConsumer(textUnmarshaler ...Unmarshaler) *UnmarshalerConsumer
 	return r
 }
 
+// Add registers unmarshaler f for content type ct and returns c.
 func (c *UnmarshalerConsumer) Add(ct content.ContentType, f Unmarshaler) *UnmarshalerConsumer {
 	if f != nil {
 		c.m[ct] = f

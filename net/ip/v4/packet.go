@@ -15,15 +15,23 @@ import (
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
+// ErrNotTransportPacket is returned by [Packet.TransportPacket] when the IPv4 protocol is neither TCP nor UDP.
 var ErrNotTransportPacket = errors.New("not transport packet")
 
+// Transport represents a decoded Layer 4 transport packet encapsulated inside an IPv4 packet.
 type Transport interface {
+	// GetSourcePort returns the transport source port.
 	GetSourcePort() int
+	// GetDestinationPort returns the transport destination port.
 	GetDestinationPort() int
+	// GetPayload returns the transport payload bytes.
 	GetPayload() []byte
+	// Kind returns the transport protocol identifier.
 	Kind() netpacket.Kind
 }
 
+// Packet represents a parsed IPv4 packet containing its [Header], raw header bytes, and payload.
+// Packet retains subslices referencing the original input slice.
 type Packet struct {
 	header *Header
 
@@ -31,9 +39,8 @@ type Packet struct {
 	payload    []byte
 }
 
-// ParsePacket parses the IPv4 header and extract payload also save header data
-// ParsePacket save slices from data. You should copy data before parse
-// to avoid hold full data in memory
+// ParsePacket decodes an IPv4 [Packet] from data, validating header fields and total packet length.
+// The returned [Packet] retains subslices referencing data.
 func ParsePacket(data []byte) (*Packet, error) {
 	header, err := ParseHeader(data)
 	if err != nil {
@@ -53,53 +60,64 @@ func ParsePacket(data []byte) (*Packet, error) {
 	}, nil
 }
 
+// GetSourceIP returns the source IPv4 address from the header.
 func (p *Packet) GetSourceIP() net.IP {
 	return p.GetHeader().GetSourceIP()
 }
 
+// GetSourceIPString returns the source IPv4 address as a dotted-decimal string.
 func (p *Packet) GetSourceIPString() string {
 	return p.GetHeader().GetSourceIPString()
 }
 
+// GetDestinationIPString returns the destination IPv4 address as a dotted-decimal string.
 func (p *Packet) GetDestinationIPString() string {
 	return p.GetHeader().GetDestinationIPString()
 }
 
+// GetDestinationIP returns the destination IPv4 address from the header.
 func (p *Packet) GetDestinationIP() net.IP {
 	return p.GetHeader().GetDestinationIP()
 }
 
+// GetTTL returns the packet Time to Live value.
 func (p *Packet) GetTTL() int {
 	return p.GetHeader().GetTTL()
 }
 
+// GetProtocol returns the upper-layer [Protocol] number.
 func (p *Packet) GetProtocol() Protocol {
 	return p.GetHeader().GetProtocol()
 }
 
+// GetPayload returns the IPv4 payload bytes following the header.
 func (p *Packet) GetPayload() []byte {
 	return p.payload
 }
 
+// GetHeader returns the parsed IPv4 [Header].
 func (p *Packet) GetHeader() *Header {
 	return p.header
 }
 
+// GetHeaderData returns the raw IPv4 header subslice.
 func (p *Packet) GetHeaderData() []byte {
 	return p.headerData
 }
 
+// Kind returns [Kind] ("IPv4").
 func (p *Packet) Kind() netpacket.Kind {
 	return Kind
 }
 
+// IsTransport reports whether the packet encapsulates a TCP or UDP payload.
 func (p *Packet) IsTransport() bool {
 	proto := p.GetHeader().GetProtocol()
 	return proto == ProtocolTCP || proto == ProtocolUDP
 }
 
-// TransportPacket
-// returns ErrNotTransportPacket error if packet is not UDP or TCP
+// TransportPacket decodes the IPv4 payload into a [Transport] ([udp.Datagram] or [tcp.Packet]).
+// It returns [ErrNotTransportPacket] for other protocols or an error wrapping [netpacket.ErrEmptyPayload] if payload is empty.
 func (p *Packet) TransportPacket() (Transport, error) {
 	payload := p.GetPayload()
 	if len(payload) == 0 {
@@ -127,6 +145,7 @@ func (p *Packet) TransportPacket() (Transport, error) {
 	return inner, nil
 }
 
+// String returns a formatted multi-line dump of the IPv4 packet.
 func (p *Packet) String() string {
 	b := strings.Builder{}
 
@@ -139,23 +158,19 @@ func (p *Packet) String() string {
 	return b.String()
 }
 
-// ToUDP
-// Warning! no additional checks before convert. Can panic.
-// Please check Transport.Kind before conversion
+// ToUDP type-asserts t to [*udp.Datagram].
+// It panics if t is not a [*udp.Datagram]; verify t.Kind() == [udp.Kind] before calling.
 func ToUDP(t Transport) *udp.Datagram {
 	return t.(*udp.Datagram)
 }
 
-// ToTCP
-// Warning! no additional checks before convert. Can panic.
-// Please check Transport.Kind before conversion
+// ToTCP type-asserts t to [*tcp.Packet].
+// It panics if t is not a [*tcp.Packet]; verify t.Kind() == [tcp.Kind] before calling.
 func ToTCP(t Transport) *tcp.Packet {
 	return t.(*tcp.Packet)
 }
 
-// ExtractPayload extract payload from data without full parsing header
-// ExtractPayload returns subslice from data. You should copy data before parse
-// to avoid hold full data in memory
+// ExtractPayload validates the minimum IPv4 header length and returns the payload subslice from data.
 func ExtractPayload(data []byte) ([]byte, error) {
 	if err := isValidPacket(data); err != nil {
 		return nil, err

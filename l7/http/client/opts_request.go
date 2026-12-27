@@ -11,6 +11,7 @@ import (
 
 type responseHeadersFilter func(k string) bool
 
+// RequestOpts holds per-request configuration overriding [ClientOpts].
 type RequestOpts struct {
 	*ClientOpts
 
@@ -19,6 +20,7 @@ type RequestOpts struct {
 	responseHeadersFilter responseHeadersFilter
 }
 
+// RequestOpt mutates [RequestOpts] for a single HTTP request.
 type RequestOpt func(o *RequestOpts)
 
 func newRequestOpts() *RequestOpts {
@@ -32,24 +34,28 @@ func newRequestOpts() *RequestOpts {
 	return res
 }
 
+// WithTimeout overrides the per-attempt timeout for this request.
 func WithTimeout(timeout time.Duration) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientTimeout(timeout)(o.ClientOpts)
 	}
 }
 
+// WithStatusChecker overrides the [StatusChecker] predicate for this request.
 func WithStatusChecker(c StatusChecker) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientStatusChecker(c)(o.ClientOpts)
 	}
 }
 
+// WithLogger overrides the structured [*slog.Logger] for this request.
 func WithLogger(logger *slog.Logger) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientLogger(logger)(o.ClientOpts)
 	}
 }
 
+// WithBodyBytes sets the request payload from byte slice b.
 func WithBodyBytes(b []byte) RequestOpt {
 	return func(o *RequestOpts) {
 		if len(b) == 0 {
@@ -60,6 +66,7 @@ func WithBodyBytes(b []byte) RequestOpt {
 	}
 }
 
+// WithBody sets the request payload from string b.
 func WithBody(b string) RequestOpt {
 	return func(o *RequestOpts) {
 		if b == "" {
@@ -70,48 +77,56 @@ func WithBody(b string) RequestOpt {
 	}
 }
 
+// WithBodyReader sets the request payload stream from [io.Reader] b.
 func WithBodyReader(b io.Reader) RequestOpt {
 	return func(o *RequestOpts) {
 		o.body = newReaderClose(b)
 	}
 }
 
+// WithBodyReadCloser sets the request payload stream from [io.ReadCloser] b.
 func WithBodyReadCloser(b io.ReadCloser) RequestOpt {
 	return func(o *RequestOpts) {
 		o.body = newReaderClose(b)
 	}
 }
 
+// WithNoAutoCloseResponseBody keeps [ResponseBody] open after [ResponseBody.ReadBytes] or [ResponseBody.Copy].
 func WithNoAutoCloseResponseBody() RequestOpt {
 	return func(o *RequestOpts) {
 		o.autoCloseResponseBody = false
 	}
 }
 
+// WithAutoCloseResponseBody closes [ResponseBody] automatically after [ResponseBody.ReadBytes] or [ResponseBody.Copy].
 func WithAutoCloseResponseBody() RequestOpt {
 	return func(o *RequestOpts) {
 		o.autoCloseResponseBody = true
 	}
 }
 
+// WithUserID sets the X-User-ID header for this request.
 func WithUserID(id string) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientUserID(id)(o.ClientOpts)
 	}
 }
 
+// WithUserAgent sets the User-Agent header for this request.
 func WithUserAgent(a string) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientUserAgent(a)(o.ClientOpts)
 	}
 }
 
+// WithHeaders merges headers h into this request.
 func WithHeaders(h Headers) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientHeaders(h)(o.ClientOpts)
 	}
 }
 
+// WithResponseHeaders copies response headers (optionally filtered by headersToConsume) into dest.
 func WithResponseHeaders(dest Headers, headersToConsume ...string) RequestOpt {
 	return func(o *RequestOpts) {
 		if dest == nil {
@@ -126,42 +141,49 @@ func WithResponseHeaders(dest Headers, headersToConsume ...string) RequestOpt {
 	}
 }
 
+// WithLogResponseBodyWhenError sets log level l and max byte limit for logging error response bodies on this request.
 func WithLogResponseBodyWhenError(l slog.Level, limit int64) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientLogResponseBodyWhenError(l, limit)(o.ClientOpts)
 	}
 }
 
+// WithNoLogResponseBodyWhenError disables response body logging on error for this request.
 func WithNoLogResponseBodyWhenError() RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientNoLogResponseBodyWhenError()(o.ClientOpts)
 	}
 }
 
+// WithHTTPS forces the "https" URL scheme for this request.
 func WithHTTPS() RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientHTTPS()(o.ClientOpts)
 	}
 }
 
+// WithInsecure disables TLS certificate verification for this request.
 func WithInsecure() RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientInsecure()(o.ClientOpts)
 	}
 }
 
+// WithRetryAttempts configures retry attempts and sleep interval for this request.
 func WithRetryAttempts(attempts int, sleep time.Duration, retryStatusCodes ...int) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientRetryAttempts(attempts, sleep, retryStatusCodes...)(o.ClientOpts)
 	}
 }
 
+// WithRetryAttemptsDefaultSleep configures retry attempts with [RetryDefaultSleep] for this request.
 func WithRetryAttemptsDefaultSleep(attempts int, retryStatusCodes ...int) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientRetryAttemptsDefaultSleep(attempts, retryStatusCodes...)(o.ClientOpts)
 	}
 }
 
+// WithWithRetrier attaches a custom [Retrier] to this request.
 func WithWithRetrier(r *Retrier) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientRetrier(r)(o.ClientOpts)

@@ -12,6 +12,7 @@ import (
 	"github.com/name212/netpacket/utils/params"
 )
 
+// Default CLI flag names, environment variable names, and UNIX socket mode for bind address parameters.
 const (
 	DefaultFullBindAddrArg     = "bind-addr"
 	DefaultFullBindAddrEnvName = "BIND_ADDR"
@@ -29,21 +30,27 @@ const (
 	DefaultUnixSocketMode    = "700"
 )
 
+// Addr represents a parsed and validated bind address for a TCP endpoint or UNIX domain socket.
 type Addr struct {
-	BindAddr          string
+	// BindAddr is the normalized "host:port" or "unix:/path" address string.
+	BindAddr string
+	// UnixSocketModeStr holds the raw octal permission string (for example, "700") when BindAddr is a UNIX socket.
 	UnixSocketModeStr string
 }
 
+// NewAddr wraps bindAddr in an [Addr] without performing validation.
 func NewAddr(bindAddr string) *Addr {
 	return &Addr{
 		BindAddr: bindAddr,
 	}
 }
 
+// DefaultBindAddrParams returns [AddrParams] populated with default flag and environment variable names.
 func DefaultBindAddrParams() *AddrParams {
 	return BindAddrParamsWithPrefixes("", "")
 }
 
+// BindAddrParamsWithPrefixes returns [AddrParams] with argPrefix and envPrefix applied to default names.
 func BindAddrParamsWithPrefixes(argPrefix, envPrefix string) *AddrParams {
 	var argsFunc params.ArgsFunc
 	if argPrefix != "" {
@@ -73,6 +80,7 @@ func BindAddrParamsWithPrefixes(argPrefix, envPrefix string) *AddrParams {
 	}
 }
 
+// InitBindFlags validates default values in p and registers bind flags on set (or [flag.CommandLine]).
 func InitBindFlags(p *AddrParams, set ...*flag.FlagSet) (*AddrFlags, error) {
 	if p == nil {
 		return nil, fmt.Errorf("pass nil AddrParams to InitBindFlags")
@@ -86,6 +94,7 @@ func InitBindFlags(p *AddrParams, set ...*flag.FlagSet) (*AddrFlags, error) {
 	return newAddrFlags(p, set...)
 }
 
+// GetBindAddress resolves and validates an [Addr] from parsed [AddrFlags] and environment variables.
 func GetBindAddress(f *AddrFlags) (*Addr, error) {
 	if err := f.isInitialized(); err != nil {
 		return nil, err
@@ -188,10 +197,12 @@ func GetBindAddress(f *AddrFlags) (*Addr, error) {
 	}, nil
 }
 
+// Addr returns the underlying bind address string.
 func (a *Addr) Addr() string {
 	return a.BindAddr
 }
 
+// UnixSocketMode parses UnixSocketModeStr as an octal integer, defaulting to 0700 if empty.
 func (a *Addr) UnixSocketMode() (int, error) {
 	if a.UnixSocketModeStr == "" {
 		return defaultUnixSocketModeInt, nil
@@ -200,10 +211,12 @@ func (a *Addr) UnixSocketMode() (int, error) {
 	return validateUnixSocketMode(a.UnixSocketModeStr)
 }
 
+// ExtractUnixSocketPath returns the filesystem path of the UNIX socket or an error if empty.
 func (a *Addr) ExtractUnixSocketPath() (string, error) {
 	return unix.ExtractUnixSocketPath(a.BindAddr)
 }
 
+// IsUnix reports whether a represents a UNIX domain socket bind address.
 func (a *Addr) IsUnix() bool {
 	return unix.IsUnix(a.BindAddr)
 }

@@ -9,11 +9,19 @@ import (
 )
 
 type (
+	// ArgsFunc transforms one or more CLI flag names (for example, by prepending a prefix).
 	ArgsFunc func(...string) []string
-	ArgFunc  func(string) string
-	EnvFunc  func(string) string
+
+	// ArgFunc transforms a single CLI flag name.
+	ArgFunc func(string) string
+
+	// EnvFunc transforms an environment variable name (for example, by prepending a prefix).
+	EnvFunc func(string) string
 )
 
+// ArgsWithPrefixFunc returns an [ArgsFunc] that prepends argPrefix (trimmed of leading/trailing '-')
+// separated by '-' to each flag name.
+// If argPrefix is empty, flag names are returned unchanged.
 func ArgsWithPrefixFunc(argPrefix string) ArgsFunc {
 	argPrefix = strings.Trim(argPrefix, "-")
 
@@ -22,6 +30,7 @@ func ArgsWithPrefixFunc(argPrefix string) ArgsFunc {
 	}
 }
 
+// ArgWithPrefixFunc returns an [ArgFunc] that prepends argPrefix to a single CLI flag name.
 func ArgWithPrefixFunc(argPrefix string) ArgFunc {
 	fn := ArgsWithPrefixFunc(argPrefix)
 
@@ -30,6 +39,9 @@ func ArgWithPrefixFunc(argPrefix string) ArgFunc {
 	}
 }
 
+// EnvWithPrefixFunc returns an [EnvFunc] that prepends envPrefix (trimmed of leading/trailing '_')
+// separated by '_' to an environment variable name.
+// If envPrefix is empty, the variable name is returned unchanged.
 func EnvWithPrefixFunc(envPrefix string) EnvFunc {
 	envPrefix = strings.Trim(envPrefix, "_")
 
@@ -38,6 +50,8 @@ func EnvWithPrefixFunc(envPrefix string) EnvFunc {
 	}
 }
 
+// ArgsOrDefault returns passed if non-empty, or def when passed is empty.
+// It panics with panicMsg if passed contains only empty strings or names starting with '-'.
 func ArgsOrDefault(passed, def []string, panicMsg string) []string {
 	if len(passed) == 0 {
 		return def

@@ -5,6 +5,7 @@ package log
 
 import "log/slog"
 
+// ErrorDefault logs msg and err using the package-level default [slog] logger.
 func ErrorDefault(msg string, err error) {
 	slog.Error(
 		msg,
@@ -12,6 +13,7 @@ func ErrorDefault(msg string, err error) {
 	)
 }
 
+// PanicDefault logs a recovered server panic and stack trace using the default [slog] logger.
 func PanicDefault(err error, trace string, bindAddr string) {
 	slog.Error(
 		PanicMsg,

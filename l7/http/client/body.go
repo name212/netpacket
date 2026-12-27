@@ -14,11 +14,16 @@ import (
 	"github.com/name212/netpacket/l7/http/content"
 )
 
+// Sentinel errors returned by [ResponseBody] operations.
 var (
-	ErrClosed    = fmt.Errorf("response body already closed")
+	// ErrClosed is returned when reading from or copying a [ResponseBody] that has already been closed.
+	ErrClosed = fmt.Errorf("response body already closed")
+	// ErrEmptyBody is returned by [ResponseBody.ReadAs] when the response body contains zero bytes.
 	ErrEmptyBody = fmt.Errorf("response body is empty")
 )
 
+// ResponseBody wraps an HTTP response body stream with automatic cancellation, close tracking, and typed decoding.
+// ResponseBody is not safe for concurrent reads from multiple goroutines.
 type ResponseBody struct {
 	reader      io.ReadCloser
 	url         string
@@ -59,10 +64,12 @@ func (r *ResponseBody) withLogger(l *responseBodyReadLogger) *ResponseBody {
 	return r
 }
 
+// GetContentType returns the base [content.ContentType] parsed from the response headers.
 func (r *ResponseBody) GetContentType() content.ContentType {
 	return r.contentType
 }
 
+// Read implements [io.Reader] over the response body.
 func (r *ResponseBody) Read(p []byte) (int, error) {
 	if r == nil {
 		return 0, nil
@@ -85,6 +92,7 @@ func (r *ResponseBody) Read(p []byte) (int, error) {
 	return n, nil
 }
 
+// ReadBytes reads and returns the entire response body as a byte slice, closing it if auto-close is enabled.
 func (r *ResponseBody) ReadBytes() ([]byte, error) {
 	if r == nil {
 		return nil, nil
@@ -93,6 +101,7 @@ func (r *ResponseBody) ReadBytes() ([]byte, error) {
 	return r.readBytes("bytes")
 }
 
+// ReadString reads and returns the entire response body as a string.
 func (r *ResponseBody) ReadString() (string, error) {
 	if r == nil {
 		return "", nil
@@ -106,6 +115,7 @@ func (r *ResponseBody) ReadString() (string, error) {
 	return string(res), nil
 }
 
+// ReadAs reads the response body and unmarshals it into T using the [Unmarshaler] matching the response content type.
 func (r *ResponseBody) ReadAs[T any](c ...*UnmarshalerConsumer) (T, error) {
 	var zero T
 
@@ -148,6 +158,7 @@ func (r *ResponseBody) ReadAs[T any](c ...*UnmarshalerConsumer) (T, error) {
 	return res, nil
 }
 
+// CopyKeep copies up to limit bytes (or all bytes if omitted) to w while buffering the full body so r can still be read afterward.
 func (r *ResponseBody) CopyKeep(w io.Writer, limit ...int64) (int64, error) {
 	if r == nil {
 		return 0, nil
@@ -179,6 +190,7 @@ func (r *ResponseBody) CopyKeep(w io.Writer, limit ...int64) (int64, error) {
 	return n, err
 }
 
+// Copy streams up to limit bytes (or all bytes if omitted) from r into w and closes r if auto-close is enabled.
 func (r *ResponseBody) Copy(w io.Writer, limit ...int64) (int64, error) {
 	if r == nil {
 		return 0, nil
@@ -214,6 +226,7 @@ func (r *ResponseBody) Copy(w io.Writer, limit ...int64) (int64, error) {
 	return n, err
 }
 
+// Close closes the underlying response body reader and cancels the request context.
 func (r *ResponseBody) Close() error {
 	if r == nil {
 		return nil
@@ -226,6 +239,7 @@ func (r *ResponseBody) Close() error {
 	return nil
 }
 
+// IsClosed returns an error wrapping [ErrClosed] if r has already been closed, or nil otherwise.
 func (r *ResponseBody) IsClosed() error {
 	if r == nil {
 		return nil

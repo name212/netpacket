@@ -9,12 +9,15 @@ import (
 	"github.com/name212/netpacket/l7/http/content"
 )
 
+// ErrorWriter formats an error message and error into a response payload and [content.ContentType].
 type ErrorWriter func(msg string, err error) ([]byte, content.ContentType)
 
+// TextErrorWriter formats msg as a plain-text response body.
 func TextErrorWriter(msg string, err error) ([]byte, content.ContentType) {
 	return []byte(msg), content.TypeText
 }
 
+// SetCtxErrorWriter wraps next to store writer in [CtxServerData] for downstream handlers.
 func SetCtxErrorWriter(next http.Handler, writer ErrorWriter) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		next.ServeHTTP(w, setErrorWriter(r, writer))

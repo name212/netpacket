@@ -3,6 +3,7 @@
 
 package log
 
+// Structured log attribute keys shared between HTTP client and server loggers.
 const (
 	UserAttr        = "user"
 	MethodAttr      = "method"
@@ -15,6 +16,7 @@ const (
 	ErrAttr         = "error"
 )
 
+// Standard log messages for completed HTTP requests.
 const (
 	OKRequestMsg   = "Request OK"
 	FailRequestMsg = "Request error"

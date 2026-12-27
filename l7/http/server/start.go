@@ -16,14 +16,20 @@ import (
 	"github.com/name212/netpacket/utils/value"
 )
 
+// BindAddr describes a TCP or UNIX domain socket address on which an HTTP server listens.
 type BindAddr interface {
+	// Addr returns the bind address string ("host:port" or "unix:/path").
 	Addr() string
 
+	// IsUnix reports whether the address targets a UNIX domain socket.
 	IsUnix() bool
+	// ExtractUnixSocketPath returns the filesystem path for a UNIX socket address.
 	ExtractUnixSocketPath() (string, error)
+	// UnixSocketMode returns the octal file permission bits to apply to the UNIX socket file.
 	UnixSocketMode() (int, error)
 }
 
+// Start initializes and runs an HTTP server bound to bindAddr until ctx is canceled or an error occurs.
 func Start(ctx context.Context, bindAddr BindAddr, opts ...ServerOpt) error {
 	if value.IsNil(bindAddr) {
 		return fmt.Errorf("bind address is nil")
@@ -59,6 +65,7 @@ func Start(ctx context.Context, bindAddr BindAddr, opts ...ServerOpt) error {
 	return s.start(ctx)
 }
 
+// StartTopLevel runs [Start] with a context that cancels automatically on SIGINT or SIGTERM.
 func StartTopLevel(root context.Context, bindAddr BindAddr, opts ...ServerOpt) error {
 	ctx, cancel := HandleTermSignalsCtx(root)
 
@@ -67,6 +74,7 @@ func StartTopLevel(root context.Context, bindAddr BindAddr, opts ...ServerOpt) e
 	return Start(ctx, bindAddr, opts...)
 }
 
+// HandleTermSignalsCtx returns a derived context that is canceled when os.Interrupt or syscall.SIGTERM arrives.
 func HandleTermSignalsCtx(root context.Context) (context.Context, context.CancelFunc) {
 	return signal.NotifyContext(
 		root,

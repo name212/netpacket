@@ -13,8 +13,11 @@ import (
 type ctxDataKeyT string
 
 const ctxDataKey ctxDataKeyT = "server-data"
+
+// UnknownVal is the fallback value returned when client IP, user ID, or request ID is unavailable.
 const UnknownVal = "unknown"
 
+// CtxServerData stores per-request server metadata inside [http.Request.Context].
 type CtxServerData struct {
 	ip          string
 	userID      string
@@ -23,6 +26,7 @@ type CtxServerData struct {
 	logger      *log.Logger
 }
 
+// GetServerData retrieves [*CtxServerData] from r's context, returning nil if not present.
 func GetServerData(r *http.Request) (*CtxServerData, *http.Request) {
 	anyData := r.Context().Value(ctxDataKey)
 	if data, ok := anyData.(*CtxServerData); ok {
@@ -48,6 +52,7 @@ func getAndSetServerData(r *http.Request) (*CtxServerData, *http.Request) {
 	return data, r
 }
 
+// IP returns the resolved client IP address, or [UnknownVal] if d is nil.
 func (d *CtxServerData) IP() string {
 	if d == nil {
 		return UnknownVal
@@ -56,6 +61,7 @@ func (d *CtxServerData) IP() string {
 	return d.ip
 }
 
+// UserID returns the resolved user identifier, or [UnknownVal] if d is nil.
 func (d *CtxServerData) UserID() string {
 	if d == nil {
 		return UnknownVal
@@ -64,6 +70,7 @@ func (d *CtxServerData) UserID() string {
 	return d.userID
 }
 
+// ErrorWriter returns the configured [ErrorWriter], defaulting to [TextErrorWriter].
 func (d *CtxServerData) ErrorWriter() ErrorWriter {
 	res := TextErrorWriter
 
@@ -74,6 +81,7 @@ func (d *CtxServerData) ErrorWriter() ErrorWriter {
 	return res
 }
 
+// Logger returns the request-scoped [*log.Logger], falling back to the default server logger.
 func (d *CtxServerData) Logger() *log.Logger {
 	if d == nil || d.logger == nil {
 		return log.GetLogger(log.DefaultLoggerBind)
@@ -82,6 +90,7 @@ func (d *CtxServerData) Logger() *log.Logger {
 	return d.logger
 }
 
+// RequestID returns the request correlation ID, or [UnknownVal] if unset.
 func (d *CtxServerData) RequestID() string {
 	if d == nil || d.requestID == "" {
 		return UnknownVal

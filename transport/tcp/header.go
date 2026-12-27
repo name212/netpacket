@@ -5,25 +5,26 @@ package tcp
 
 import "github.com/name212/netpacket"
 
+// Header represents a TCP header (currently a placeholder stub).
 type Header struct{}
 
-// ParseHeader
-// ParseHeader save slices from data. You should copy data before parse
-// to avoid hold full original data in memory
-// Warning! TODO not implemented
+// ParseHeader parses a TCP [Header] from data (currently unimplemented; returns an empty [Header]).
 func ParseHeader(data []byte) (*Header, error) {
 	return &Header{}, nil
 }
 
+// HeaderLen returns the TCP header length in bytes (currently returns 0; unimplemented).
 func (h *Header) HeaderLen() int {
 	// todo need implementation
 	return 0
 }
 
+// Kind returns [Kind] ("TCP").
 func (h *Header) Kind() netpacket.Kind {
 	return Kind
 }
 
+// String returns a placeholder string indicating TCP header formatting is not yet implemented.
 func (h *Header) String() string {
 	// todo need implementation
 	return "TCP header: Not implemented yet"

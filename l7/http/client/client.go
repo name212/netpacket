@@ -17,23 +17,33 @@ import (
 	"github.com/name212/netpacket/utils/value"
 )
 
+// Sentinel errors returned by [Client] requests.
 var (
-	ErrTimeout           = fmt.Errorf("timeout")
+	// ErrTimeout indicates that an HTTP request exceeded its configured timeout.
+	ErrTimeout = fmt.Errorf("timeout")
+	// ErrInvalidStatusCode indicates that the server responded with an HTTP status rejected by [StatusChecker].
 	ErrInvalidStatusCode = fmt.Errorf("invalid status code")
 )
 
 type (
+	// URLPreparator transforms a request [*url.URL] before sending.
 	URLPreparator func(*url.URL) *url.URL
+	// StatusChecker reports whether an HTTP response status code is considered successful.
 	StatusChecker func(code int) bool
 )
 
+// Addr describes a target TCP or UNIX domain socket server endpoint for [Client].
 type Addr interface {
+	// Addr returns the "host:port" or "unix:/path" target address.
 	Addr() string
-
+	// IsUnix reports whether the target endpoint is a UNIX domain socket.
 	IsUnix() bool
+	// ExtractUnixSocketPath returns the filesystem path of the UNIX socket.
 	ExtractUnixSocketPath() (string, error)
 }
 
+// Client sends HTTP and HTTPS requests to a configured [Addr] using a pooled [*http.Client].
+// Client is safe for concurrent use by multiple goroutines.
 type Client struct {
 	transport   *http.Transport
 	clientsPool *pool.Pool[*http.Client]
@@ -50,6 +60,7 @@ type Client struct {
 	requestOpts []RequestOpt
 }
 
+// NewClient creates a [Client] targeting addr (TCP or UNIX socket) configured with opts.
 func NewClient(addr Addr, opts ...ClientOpt) (*Client, error) {
 	if value.IsNil(addr) {
 		return nil, fmt.Errorf("pass nil Addr to http client")
@@ -154,6 +165,7 @@ func NewClient(addr Addr, opts ...ClientOpt) (*Client, error) {
 	return c, nil
 }
 
+// NewClientForURL creates a [Client] targeting u's host and port, enabling HTTPS automatically when u.Scheme is "https".
 func NewClientForURL(u *url.URL, opts ...ClientOpt) (*Client, error) {
 	addr, err := NewURLAddr(u)
 	if err != nil {
@@ -169,10 +181,12 @@ func NewClientForURL(u *url.URL, opts ...ClientOpt) (*Client, error) {
 	return NewClient(addr, passOpts...)
 }
 
+// Get sends an HTTP GET request to path.
 func (c *Client) Get(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	return c.do(parent, http.MethodGet, path, opts)
 }
 
+// Get sends a one-off HTTP GET request to path on addr.
 func Get(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClient(addr)
 	if err != nil {
@@ -182,6 +196,7 @@ func Get(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*R
 	return c.Get(parent, path, opts...)
 }
 
+// GetURL sends a one-off HTTP GET request to u.
 func GetURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClientForURL(u)
 	if err != nil {
@@ -191,10 +206,12 @@ func GetURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBo
 	return c.Get(parent, GetFullPathFromURL(u), opts...)
 }
 
+// Post sends an HTTP POST request to path.
 func (c *Client) Post(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	return c.do(parent, http.MethodPost, path, opts)
 }
 
+// Post sends a one-off HTTP POST request to path on addr.
 func Post(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClient(addr)
 	if err != nil {
@@ -204,6 +221,7 @@ func Post(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*
 	return c.Post(parent, path, opts...)
 }
 
+// PostURL sends a one-off HTTP POST request to u.
 func PostURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClientForURL(u)
 	if err != nil {
@@ -213,6 +231,7 @@ func PostURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseB
 	return c.Post(parent, GetFullPathFromURL(u), opts...)
 }
 
+// Head sends an HTTP HEAD request to path and closes the response.
 func (c *Client) Head(parent context.Context, path string, opts ...RequestOpt) error {
 	r, err := c.do(parent, http.MethodHead, path, opts)
 
@@ -221,6 +240,7 @@ func (c *Client) Head(parent context.Context, path string, opts ...RequestOpt) e
 	return err
 }
 
+// Head sends a one-off HTTP HEAD request to path on addr.
 func Head(parent context.Context, addr Addr, path string, opts ...RequestOpt) error {
 	c, err := NewClient(addr)
 	if err != nil {
@@ -230,6 +250,7 @@ func Head(parent context.Context, addr Addr, path string, opts ...RequestOpt) er
 	return c.Head(parent, path, opts...)
 }
 
+// HeadURL sends a one-off HTTP HEAD request to u.
 func HeadURL(parent context.Context, u *url.URL, opts ...RequestOpt) error {
 	c, err := NewClientForURL(u)
 	if err != nil {
@@ -239,10 +260,12 @@ func HeadURL(parent context.Context, u *url.URL, opts ...RequestOpt) error {
 	return c.Head(parent, GetFullPathFromURL(u), opts...)
 }
 
+// Delete sends an HTTP DELETE request to path.
 func (c *Client) Delete(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	return c.do(parent, http.MethodDelete, path, opts)
 }
 
+// Delete sends a one-off HTTP DELETE request to path on addr.
 func Delete(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClient(addr)
 	if err != nil {
@@ -252,6 +275,7 @@ func Delete(parent context.Context, addr Addr, path string, opts ...RequestOpt) 
 	return c.Delete(parent, path, opts...)
 }
 
+// DeleteURL sends a one-off HTTP DELETE request to u.
 func DeleteURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClientForURL(u)
 	if err != nil {
@@ -261,10 +285,12 @@ func DeleteURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*Respons
 	return c.Delete(parent, GetFullPathFromURL(u), opts...)
 }
 
+// Put sends an HTTP PUT request to path.
 func (c *Client) Put(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	return c.do(parent, http.MethodPut, path, opts)
 }
 
+// Put sends a one-off HTTP PUT request to path on addr.
 func Put(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClient(addr)
 	if err != nil {
@@ -274,6 +300,7 @@ func Put(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*R
 	return c.Put(parent, path, opts...)
 }
 
+// PutURL sends a one-off HTTP PUT request to u.
 func PutURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClientForURL(u)
 	if err != nil {
@@ -283,10 +310,12 @@ func PutURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBo
 	return c.Put(parent, GetFullPathFromURL(u), opts...)
 }
 
+// Patch sends an HTTP PATCH request to path.
 func (c *Client) Patch(parent context.Context, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	return c.do(parent, http.MethodPatch, path, opts)
 }
 
+// Patch sends a one-off HTTP PATCH request to path on addr.
 func Patch(parent context.Context, addr Addr, path string, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClient(addr)
 	if err != nil {
@@ -296,6 +325,7 @@ func Patch(parent context.Context, addr Addr, path string, opts ...RequestOpt) (
 	return c.Patch(parent, path, opts...)
 }
 
+// PatchURL sends a one-off HTTP PATCH request to u.
 func PatchURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBody, error) {
 	c, err := NewClientForURL(u)
 	if err != nil {

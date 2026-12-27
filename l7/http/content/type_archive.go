@@ -3,6 +3,7 @@
 
 package content
 
+// Archive and compressed container MIME content types.
 const (
 	TypeArchiveZip   ContentType = "application/zip"
 	TypeArchiveTar   ContentType = "application/x-tar"

@@ -14,6 +14,7 @@ import (
 	"github.com/name212/netpacket/utils/value"
 )
 
+// Built-in health and readiness endpoint paths and response payload.
 const (
 	HealthZPath = "/_healthz"
 	ReadyZPath  = "/_readyz"
@@ -26,9 +27,11 @@ var (
 )
 
 type (
-	healthHandler  func(*http.Request) error
+	healthHandler func(*http.Request) error
+	// HealthZHandler validates liveness for requests to [HealthZPath].
 	HealthZHandler = healthHandler
-	ReadyZHandler  = healthHandler
+	// ReadyZHandler validates readiness for requests to [ReadyZPath].
+	ReadyZHandler = healthHandler
 )
 
 func getHandler(opts *middleWareParams, bindAddr string) http.Handler {

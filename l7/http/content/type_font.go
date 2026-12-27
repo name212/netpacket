@@ -3,6 +3,7 @@
 
 package content
 
+// Web font MIME content types.
 const (
 	TypeFontEOT   ContentType = "application/vnd.ms-fontobject"
 	TypeFontOTF   ContentType = "font/otf"

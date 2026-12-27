@@ -13,21 +13,31 @@ import (
 	"github.com/name212/netpacket/l7/params/bind"
 )
 
+// StartAllServers pairs a resolved [BindAddr] with server options for [StartAll].
 type StartAllServers struct {
+	// BindAddr is the listener address for this server instance.
 	BindAddr BindAddr
-	Opts     []ServerOpt
+	// Opts configures this server instance.
+	Opts []ServerOpt
 }
 
+// StartAllServerFlags pairs parsed [bind.AddrFlags] with server options for [StartAllFromFlags].
 type StartAllServerFlags struct {
+	// BindFlags holds initialized CLI bind flags for this server instance.
 	BindFlags *bind.AddrFlags
-	Opts      []ServerOpt
+	// Opts configures this server instance.
+	Opts []ServerOpt
 }
 
+// StartAllServerParams pairs [bind.AddrParams] definitions with server options for [StartAllFromParams].
 type StartAllServerParams struct {
+	// BindFlags defines CLI flag and environment names for this server instance.
 	BindFlags *bind.AddrParams
-	Opts      []ServerOpt
+	// Opts configures this server instance.
+	Opts []ServerOpt
 }
 
+// StartFromParsedFlags resolves a [BindAddr] from bindFlags and starts the server.
 func StartFromParsedFlags(root context.Context, bindFlags *bind.AddrFlags, opts ...ServerOpt) error {
 	bindAddr, err := bind.GetBindAddress(bindFlags)
 	if err != nil {
@@ -37,6 +47,7 @@ func StartFromParsedFlags(root context.Context, bindFlags *bind.AddrFlags, opts 
 	return Start(root, bindAddr, opts...)
 }
 
+// StartTopLevelFromParsedFlags runs [StartFromParsedFlags] with SIGINT/SIGTERM cancellation.
 func StartTopLevelFromParsedFlags(root context.Context, bindFlags *bind.AddrFlags, opts ...ServerOpt) error {
 	ctx, cancel := HandleTermSignalsCtx(root)
 
@@ -45,6 +56,7 @@ func StartTopLevelFromParsedFlags(root context.Context, bindFlags *bind.AddrFlag
 	return StartFromParsedFlags(ctx, bindFlags, opts...)
 }
 
+// StartTopLevelFromFlagsSet initializes bind flags on set, parses flags, and runs [StartTopLevelFromParsedFlags].
 func StartTopLevelFromFlagsSet(root context.Context, bindParams *bind.AddrParams, set *flag.FlagSet, opts ...ServerOpt) error {
 	bindFlags, err := bind.InitBindFlags(bindParams, set)
 	if err != nil {
@@ -56,6 +68,7 @@ func StartTopLevelFromFlagsSet(root context.Context, bindParams *bind.AddrParams
 	return StartTopLevelFromParsedFlags(root, bindFlags, opts...)
 }
 
+// StartFromFlags initializes bind flags on [flag.CommandLine], parses flags, and runs [StartFromParsedFlags].
 func StartFromFlags(root context.Context, bindParams *bind.AddrParams, opts ...ServerOpt) error {
 	bindFlags, err := bind.InitBindFlags(bindParams, nil)
 	if err != nil {
@@ -67,10 +80,12 @@ func StartFromFlags(root context.Context, bindParams *bind.AddrParams, opts ...S
 	return StartFromParsedFlags(root, bindFlags, opts...)
 }
 
+// StartTopLevelFromFlags runs [StartTopLevelFromFlagsSet] using [flag.CommandLine].
 func StartTopLevelFromFlags(root context.Context, bindParams *bind.AddrParams, opts ...ServerOpt) error {
 	return StartTopLevelFromFlagsSet(root, bindParams, nil, opts...)
 }
 
+// StartAll concurrently runs all configured servers and cancels the group if any server exits with an error.
 func StartAll(root context.Context, wgLogger *slog.Logger, servers ...StartAllServers) error {
 	serversCount := len(servers)
 
@@ -138,6 +153,7 @@ func StartAll(root context.Context, wgLogger *slog.Logger, servers ...StartAllSe
 	return nil
 }
 
+// StartAllTopLevel runs [StartAll] with SIGINT/SIGTERM signal cancellation.
 func StartAllTopLevel(root context.Context, wgLogger *slog.Logger, servers ...StartAllServers) error {
 	ctx, cancel := HandleTermSignalsCtx(root)
 	defer cancel()
@@ -145,6 +161,7 @@ func StartAllTopLevel(root context.Context, wgLogger *slog.Logger, servers ...St
 	return StartAll(ctx, wgLogger, servers...)
 }
 
+// StartAllFromFlagsTopLevel runs [StartAllFromFlags] with SIGINT/SIGTERM signal cancellation.
 func StartAllFromFlagsTopLevel(root context.Context, wgLogger *slog.Logger, servers ...StartAllServerFlags) error {
 	ctx, cancel := HandleTermSignalsCtx(root)
 	defer cancel()
@@ -152,6 +169,7 @@ func StartAllFromFlagsTopLevel(root context.Context, wgLogger *slog.Logger, serv
 	return StartAllFromFlags(ctx, wgLogger, servers...)
 }
 
+// StartAllFromFlags resolves bind addresses from flags for each server and runs [StartAll].
 func StartAllFromFlags(root context.Context, wgLogger *slog.Logger, servers ...StartAllServerFlags) error {
 	serversCount := len(servers)
 
@@ -183,6 +201,7 @@ func StartAllFromFlags(root context.Context, wgLogger *slog.Logger, servers ...S
 	return StartAll(root, wgLogger, binds...)
 }
 
+// StartAllFromParams initializes bind flags from params, parses [flag.CommandLine], and runs [StartAllFromFlags].
 func StartAllFromParams(root context.Context, wgLogger *slog.Logger, servers ...StartAllServerParams) error {
 	serversCount := len(servers)
 
@@ -216,6 +235,7 @@ func StartAllFromParams(root context.Context, wgLogger *slog.Logger, servers ...
 	return StartAllFromFlags(root, wgLogger, flags...)
 }
 
+// StartAllFromParamsTopLevel runs [StartAllFromParams] with SIGINT/SIGTERM signal cancellation.
 func StartAllFromParamsTopLevel(root context.Context, wgLogger *slog.Logger, servers ...StartAllServerParams) error {
 	ctx, cancel := HandleTermSignalsCtx(root)
 	defer cancel()

@@ -12,27 +12,36 @@ import (
 	"time"
 )
 
+// RetryDefaultSleep is the default backoff interval between retry attempts (5s).
 const (
 	RetryDefaultSleep = 5 * time.Second
 )
 
+// Sentinel errors and standard retryable HTTP status code sets.
 var (
-	ErrRetryStop             = fmt.Errorf("stop retry")
+	// ErrRetryStop signals [Retrier] to stop retrying immediately.
+	ErrRetryStop = fmt.Errorf("stop retry")
+	// ErrRetryAttemptsExceeded indicates that all configured retry attempts have been exhausted.
 	ErrRetryAttemptsExceeded = fmt.Errorf("all attempts exceeded")
 
+	// RetryInternalErrorCodes lists 5xx server error status codes suitable for automatic retries.
 	RetryInternalErrorCodes = []int{
 		http.StatusInternalServerError,
 		http.StatusBadGateway,
 		http.StatusServiceUnavailable,
 		http.StatusGatewayTimeout,
 	}
+	// RetryBadRequestCodes lists retryable 4xx status codes (such as 408 Request Timeout).
 	RetryBadRequestCodes = []int{
 		http.StatusRequestTimeout,
 	}
 )
 
+// RetryFunc decides whether to retry after a failed attempt, returning the sleep duration or an error wrapping [ErrRetryStop].
 type RetryFunc func(err error, attempt int, curSleep time.Duration, statusCode int, logger *slog.Logger) (time.Duration, error)
 
+// Retrier executes retry backoff decisions across sequential HTTP request attempts.
+// Retrier is stateful per request execution and is not safe for concurrent use across parallel requests.
 type Retrier struct {
 	f      RetryFunc
 	logger *slog.Logger
@@ -42,6 +51,7 @@ type Retrier struct {
 	attempt  int
 }
 
+// NewRetrier creates a [Retrier] driven by decision callback f, or nil if f is nil.
 func NewRetrier(f RetryFunc) *Retrier {
 	if f == nil {
 		return nil
@@ -52,6 +62,7 @@ func NewRetrier(f RetryFunc) *Retrier {
 	}
 }
 
+// WithLogger attaches a structured logger to r and returns r.
 func (r *Retrier) WithLogger(logger *slog.Logger) *Retrier {
 	if r != nil && logger != nil {
 		r.logger = logger
@@ -113,6 +124,7 @@ func (r *Retrier) stopTimer() {
 	}
 }
 
+// NewAttemptsRetries creates a [Retrier] that retries up to attempts times with fixed delay sleep on transport errors or matching retryStatusCodes.
 func NewAttemptsRetries(attempts int, sleep time.Duration, logConsumer LogFuncConsumer, retryStatusCodes ...int) *Retrier {
 	if attempts < 1 {
 		return nil

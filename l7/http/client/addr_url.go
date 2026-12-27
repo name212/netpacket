@@ -14,10 +14,12 @@ import (
 
 var _ Addr = &URLAddr{}
 
+// URLAddr adapts a [*url.URL] to implement [Addr], supplying default ports (80 or 443) when omitted.
 type URLAddr struct {
 	url *url.URL
 }
 
+// NewURLAddr validates u, normalizes missing ports based on scheme, and returns a [URLAddr].
 func NewURLAddr(u *url.URL) (*URLAddr, error) {
 	if u == nil {
 		return nil, fmt.Errorf("passed nil url to NewURLAddr")
@@ -58,18 +60,22 @@ func NewURLAddr(u *url.URL) (*URLAddr, error) {
 	}, nil
 }
 
+// URL returns the underlying normalized [*url.URL].
 func (a *URLAddr) URL() *url.URL {
 	return a.url
 }
 
+// Addr returns the "host:port" authority of the URL.
 func (a *URLAddr) Addr() string {
 	return a.url.Host
 }
 
+// ExtractUnixSocketPath extracts the UNIX socket path if the host uses a "unix:" prefix.
 func (a *URLAddr) ExtractUnixSocketPath() (string, error) {
 	return unix.ExtractUnixSocketPath(a.Addr())
 }
 
+// IsUnix reports whether the address targets a UNIX domain socket.
 func (a *URLAddr) IsUnix() bool {
 	return unix.IsUnix(a.Addr())
 }

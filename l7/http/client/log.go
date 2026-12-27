@@ -13,6 +13,7 @@ import (
 	"github.com/name212/netpacket/l7/http/log"
 )
 
+// Structured log attribute keys emitted by HTTP client requests and retries.
 const (
 	LogHostAttr         = "host"
 	LogIsUnixSocketAttr = "unix_socket"
@@ -33,6 +34,7 @@ const (
 	LogErrAttr = log.ErrAttr
 )
 
+// Standard log values and message constants emitted by [Client].
 const (
 	LogTypeClientVal = "http-client"
 
@@ -41,21 +43,28 @@ const (
 	LogResponseBodyMsg = "response body"
 )
 
+// LogFunc writes a structured log message with key-value attributes.
 type LogFunc func(string, ...any)
+
+// LogFuncConsumer selects a [LogFunc] method (such as Info or Error) from a [*slog.Logger].
 type LogFuncConsumer func(l *slog.Logger) LogFunc
 
+// LogFuncErr selects l.Error as a [LogFunc].
 func LogFuncErr(l *slog.Logger) LogFunc {
 	return l.Error
 }
 
+// LogFuncInfo selects l.Info as a [LogFunc].
 func LogFuncInfo(l *slog.Logger) LogFunc {
 	return l.Info
 }
 
+// LogFuncDebug selects l.Debug as a [LogFunc].
 func LogFuncDebug(l *slog.Logger) LogFunc {
 	return l.Debug
 }
 
+// LogFuncWarn selects l.Warn as a [LogFunc].
 func LogFuncWarn(l *slog.Logger) LogFunc {
 	return l.Warn
 }

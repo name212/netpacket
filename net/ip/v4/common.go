@@ -12,6 +12,7 @@ import (
 const (
 	minHeaderLength = 20
 
+	// Kind is the protocol identifier for IPv4 packets.
 	Kind netpacket.Kind = "IPv4"
 )
 

@@ -12,6 +12,7 @@ import (
 const (
 	headerLength = 8
 
+	// Kind is the protocol identifier for UDP packets.
 	Kind netpacket.Kind = "UDP"
 )
 

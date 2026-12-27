@@ -9,13 +9,16 @@ import (
 	"github.com/name212/netpacket/l7/http/content"
 )
 
+// Default header name and error message used for extracting user identity.
 const (
 	UserIDHeader      = "X-User-ID"
 	NotFoundUserIDMsg = "cannot extract user id"
 )
 
+// UserIDConsumer extracts a user identifier from r or returns an error to reject the request with 403 Forbidden.
 type UserIDConsumer func(*http.Request) (string, error)
 
+// SetCtxUserID wraps next to extract a user ID using consumer (defaulting to [ReadUserNameFromHeader]) and abort with 403 on error.
 func SetCtxUserID(next http.Handler, consumer ...UserIDConsumer) http.Handler {
 	c := getUserIDConsumer(consumer)
 
@@ -71,6 +74,7 @@ func setUserID(w http.ResponseWriter, r *http.Request, c UserIDConsumer) *http.R
 	return r
 }
 
+// ReadUserNameFromHeader reads [UserIDHeader] from r, returning [UnknownVal] when the header is empty.
 func ReadUserNameFromHeader(r *http.Request) (string, error) {
 	res := r.Header.Get(UserIDHeader)
 	if res == "" {

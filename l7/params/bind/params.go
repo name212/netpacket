@@ -9,22 +9,35 @@ import (
 	"github.com/name212/netpacket/utils/params"
 )
 
+// AddrParams configures CLI flag names, environment variable names, and defaults for bind address parsing.
 type AddrParams struct {
+	// HelpSuffix is an optional description suffix appended to flag help messages (for example, "metrics server").
 	HelpSuffix string
 
+	// FullBindAddrArgName specifies CLI flag aliases for the full bind address ("host:port" or "unix:PATH").
 	FullBindAddrArgName []string
+	// FullBindAddrEnvName is the environment variable name for the full bind address.
 	FullBindAddrEnvName string
+	// FullBindAddrDefault is the default full bind address when no flag or environment variable is set.
 	FullBindAddrDefault string
 
+	// BindHostArgName specifies CLI flag aliases for the bind IP address.
 	BindHostArgName []string
+	// BindHostEnvName is the environment variable name for the bind IP address.
 	BindHostEnvName string
+	// BindHostDefault is the default bind IP address.
 	BindHostDefault string
 
+	// BindPortArgName specifies CLI flag aliases for the bind TCP port.
 	BindPortArgName []string
+	// BindPortEnvName is the environment variable name for the bind TCP port.
 	BindPortEnvName string
+	// BindPortDefault is the default bind TCP port.
 	BindPortDefault string
 
+	// UnixSocketModeArgName specifies CLI flag aliases for the octal UNIX socket file permissions.
 	UnixSocketModeArgName []string
+	// UnixSocketModeEnvName is the environment variable name for the UNIX socket file permissions.
 	UnixSocketModeEnvName string
 
 	argsFunc params.ArgsFunc
