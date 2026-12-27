@@ -56,8 +56,8 @@ import (
 	"fmt"
 	"log"
 
-	v4 "https://github.com"
-	"https://github.com"
+	v4 "github.com/name212/netpacket/net/ip/v4"
+	"github.com/name212/netpacket/transport/udp"
 )
 
 func main() {
@@ -97,7 +97,7 @@ import (
 	"log"
 	"net/netip"
 
-	"https://github.com"
+	"github.com/name212/netpacket/net/ip"
 )
 
 func main() {
@@ -125,11 +125,11 @@ import (
 	"log"
 	"net/http"
 
-	"https://github.com"
-	"https://github.com"
-	"https://github.com"
-	"https://github.com"
-	"https://github.com"
+	"github.com/name212/netpacket/l7/http/health"
+	"github.com/name212/netpacket/l7/http/server"
+	"github.com/name212/netpacket/l7/http/server/mux"
+	"github.com/name212/netpacket/l7/http/server/response"
+	"github.com/name212/netpacket/l7/params/bind"
 )
 
 func main() {
@@ -168,8 +168,8 @@ import (
 	"log"
 	"time"
 
-	"https://github.com"
-	"https://github.com"
+	"github.com/name212/netpacket/l7/http/client"
+	"github.com/name212/netpacket/l7/params/bind"
 )
 
 type StatusResponse struct {
