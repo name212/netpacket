@@ -8,32 +8,26 @@ import (
 	"strings"
 )
 
-// FmtLn
-// Add new line to format string and Sprintf format with arguments
+// FmtLn formats args according to format specifier f and appends a trailing newline.
 func FmtLn(f string, args ...any) string {
 	f += "\n"
 	return fmt.Sprintf(f, args...)
 }
 
-// FmtLnWithTabPrefix
-// Add one tab before format and add new line after format
-// and Sprintf format with arguments
+// FmtLnWithTabPrefix formats args according to format specifier f with a leading tab and a trailing newline.
 func FmtLnWithTabPrefix(f string, args ...any) string {
 	f = tabsStr(1) + f + "\n"
 	return fmt.Sprintf(f, args...)
 }
 
-// FmtWithTabPrefix
-// Add one tab before format and Sprintf format with arguments
+// FmtWithTabPrefix formats args according to format specifier f with a leading tab.
 func FmtWithTabPrefix(f string, args ...any) string {
 	f = tabsStr(1) + f
 	return fmt.Sprintf(f, args...)
 }
 
-// ShiftOnTabs
-// Add more tabs in all lines in string
-// If last string contains new line it will save it new line
-// without add tabs
+// ShiftOnTabs indents every line in s by tabsCount leading tab characters.
+// If s ends with a newline, the trailing newline is preserved without adding extra tabs after it.
 func ShiftOnTabs(s string, tabsCount int) string {
 	tabs := tabsStr(tabsCount)
 	lnWithTabs := fmt.Sprintf("\n%s", tabs)
@@ -45,9 +39,9 @@ func ShiftOnTabs(s string, tabsCount int) string {
 	return tabs + res
 }
 
-// BytesToHexWithWrap
-// returns hex representation of string
-// split by new lines each line has stringLen
+// BytesToHexWithWrap formats data as space-separated uppercase hexadecimal bytes (for example, "0xFF 0x00"),
+// wrapping lines every lineLen bytes.
+// If data is empty, it returns an empty string; if lineLen is less than 1, all bytes are placed on a single line.
 func BytesToHexWithWrap(data []byte, lineLen int) string {
 	dataLen := len(data)
 	if dataLen == 0 {

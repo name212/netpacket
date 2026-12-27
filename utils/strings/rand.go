@@ -10,6 +10,7 @@ import (
 
 var lettersRunes = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
+// RandString returns a pseudo-random ASCII alphanumeric string of length n.
 func RandString(n int) string {
 	randomizer := getRand()
 
