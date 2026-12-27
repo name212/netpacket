@@ -9,6 +9,7 @@ import (
 	"github.com/name212/netpacket/l7/http/log"
 )
 
+// Structured log attribute keys emitted by server loggers.
 const (
 	SourceAddrAttr  = "client_ip"
 	UserAttr        = log.UserAttr
@@ -27,6 +28,7 @@ const (
 	PanicTraceAttr = "trace"
 )
 
+// Standard log values and message constants for HTTP server events.
 const (
 	LogTypeServerVal = "http-server"
 
