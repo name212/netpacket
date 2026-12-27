@@ -10,6 +10,7 @@ import (
 	"github.com/name212/netpacket/utils/value"
 )
 
+// BodyClose closes r.Body if non-nil and logs any close error using the request context logger.
 func BodyClose(r *http.Request) {
 	if r.Body == nil || value.IsNil(r.Body) {
 		return
@@ -21,10 +22,12 @@ func BodyClose(r *http.Request) {
 	}
 }
 
+// IsHead reports whether r uses the HTTP HEAD method.
 func IsHead(r *http.Request) bool {
 	return r.Method == http.MethodHead
 }
 
+// IsGet reports whether r uses the HTTP GET method.
 func IsGet(r *http.Request) bool {
 	return r.Method == http.MethodGet
 }
