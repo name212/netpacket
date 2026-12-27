@@ -1,0 +1,10 @@
+base_image: nmit212/dev-container:base-bookworm-v6
+version: "1"
+tag: nmit212/dev-container:final-go-v1
+hashed_tag: nmit212/dev-container@sha256:c9f3a236dd54e543abcbdd4b13b9501a180cdf7782e280d7c3c2120e032f3a8d
+name: go
+GOPLS_VERSION: v0.25.0
+GO_VERSION: 1.27.5
+DLV_VERSION: v1.28.0
+GOLANGCI_LINT_VERSION: 2.16.0
+BASE_IMAGE: nmit212/dev-container@sha256:c0e785635d7f147121683e768374de3fbc8131122d69458fe59ef784f05c033a

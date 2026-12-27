@@ -2,12 +2,14 @@
 # license that can be found in the LICENSE file.
 
 include $(CURDIR)/makefile-go/include.mk.inc
+include $(CURDIR)/makefile-agents/include.mk.inc
 
 export HELP_LIBRARIES_FIRST = true
 
 export HELP_LIBRARIES_OUT = $(CURDIR)/makefile-go
 
 repo/upgrade/makefile-go: go/upgrade/module ## Upgrade makefile-go module to latest
+repo/upgrade/ai: ai/sync ## Upgrade makefile module module to latest
 
 lint: go/lint ## Lint
 
