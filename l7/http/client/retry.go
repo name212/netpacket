@@ -20,7 +20,7 @@ const (
 // Sentinel errors and standard retryable HTTP status code sets.
 var (
 	// ErrRetryStop signals [Retrier] to stop retrying immediately.
-	ErrRetryStop             = fmt.Errorf("stop retry")
+	ErrRetryStop = fmt.Errorf("stop retry")
 	// ErrRetryAttemptsExceeded indicates that all configured retry attempts have been exhausted.
 	ErrRetryAttemptsExceeded = fmt.Errorf("all attempts exceeded")
 

@@ -17,7 +17,7 @@ import (
 // Sentinel errors returned by [ResponseBody] operations.
 var (
 	// ErrClosed is returned when reading from or copying a [ResponseBody] that has already been closed.
-	ErrClosed    = fmt.Errorf("response body already closed")
+	ErrClosed = fmt.Errorf("response body already closed")
 	// ErrEmptyBody is returned by [ResponseBody.ReadAs] when the response body contains zero bytes.
 	ErrEmptyBody = fmt.Errorf("response body is empty")
 )

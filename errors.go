@@ -11,11 +11,11 @@ import (
 // Sentinel errors returned across packet and protocol parsers.
 var (
 	// ErrEmptyPayload indicates that a packet contains no payload bytes where payload is required.
-	ErrEmptyPayload      = errors.New("empty payload")
+	ErrEmptyPayload = errors.New("empty payload")
 	// ErrNotImplemented indicates that parsing or handling for the requested protocol is not yet implemented.
-	ErrNotImplemented    = errors.New("not implemented yet")
+	ErrNotImplemented = errors.New("not implemented yet")
 	// ErrShortData indicates that the input byte slice is shorter than the minimum required header or packet length.
-	ErrShortData         = errors.New("data too short")
+	ErrShortData = errors.New("data too short")
 	// ErrCannotParseHeader indicates a structural or validation failure while decoding a protocol header.
 	ErrCannotParseHeader = errors.New("cannot parse header")
 )

@@ -13,6 +13,7 @@ import (
 type ctxDataKeyT string
 
 const ctxDataKey ctxDataKeyT = "server-data"
+
 // UnknownVal is the fallback value returned when client IP, user ID, or request ID is unavailable.
 const UnknownVal = "unknown"
 

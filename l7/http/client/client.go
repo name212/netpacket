@@ -20,7 +20,7 @@ import (
 // Sentinel errors returned by [Client] requests.
 var (
 	// ErrTimeout indicates that an HTTP request exceeded its configured timeout.
-	ErrTimeout           = fmt.Errorf("timeout")
+	ErrTimeout = fmt.Errorf("timeout")
 	// ErrInvalidStatusCode indicates that the server responded with an HTTP status rejected by [StatusChecker].
 	ErrInvalidStatusCode = fmt.Errorf("invalid status code")
 )
