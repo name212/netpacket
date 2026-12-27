@@ -12,7 +12,7 @@ import (
 // SetCtxRequestID wraps next to generate and attach an alphanumeric request ID of length idLen (default 16).
 func SetCtxRequestID(next http.Handler, idLen ...int) http.Handler {
 	l := 16
-	if len(idLen) > 0 || idLen[0] > 0 {
+	if len(idLen) > 0 && idLen[0] > 0 {
 		l = idLen[0]
 	}
 
