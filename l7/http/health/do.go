@@ -18,6 +18,7 @@ import (
 	"github.com/name212/netpacket/l7/params/bind"
 )
 
+// Default User-Agent and environment variable names controlling TLS in health check subcommands.
 const (
 	DefaultUserAgent   = "health-checker/0.0"
 	HTTPSEnableEnvName = "__HEALTH_CHECK_HTTPS"

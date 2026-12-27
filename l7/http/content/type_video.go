@@ -3,6 +3,7 @@
 
 package content
 
+// Video container and streaming MIME content types.
 const (
 	TypeVideoMP4        ContentType = "video/mp4"
 	TypeVideoWeb        ContentType = "video/webm"

@@ -3,6 +3,7 @@
 
 package content
 
+// Raster and vector image MIME content types.
 const (
 	TypeImagePNG  ContentType = "image/png"
 	TypeImageAPNG ContentType = "image/apng"

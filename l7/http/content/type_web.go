@@ -3,6 +3,7 @@
 
 package content
 
+// Web frontend, form, and WebAssembly MIME content types.
 const (
 	TypeForm        ContentType = "multipart/form-data"
 	TypeHTML        ContentType = "text/html"

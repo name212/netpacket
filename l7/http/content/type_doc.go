@@ -3,6 +3,7 @@
 
 package content
 
+// Document, spreadsheet, presentation, and calendar MIME content types.
 const (
 	TypeDocWord    ContentType = "application/msword"
 	TypeDocWordX   ContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

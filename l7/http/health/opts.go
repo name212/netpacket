@@ -5,14 +5,17 @@ package health
 
 import "log/slog"
 
+// HealthRequestOpts holds configuration options for an outbound health or readiness probe.
 type HealthRequestOpts struct {
 	logger    []*slog.Logger
 	userAgent string
 	https     bool
 }
 
+// HealthRequestOpt configures [HealthRequestOpts] for a health check request.
 type HealthRequestOpt func(o *HealthRequestOpts)
 
+// WithLogger attaches a structured logger to the health check request.
 func WithLogger(logger *slog.Logger) HealthRequestOpt {
 	return func(o *HealthRequestOpts) {
 		if logger != nil {
@@ -21,6 +24,7 @@ func WithLogger(logger *slog.Logger) HealthRequestOpt {
 	}
 }
 
+// WithHTTPS enables HTTPS (with certificate verification skipped) for the health check probe.
 func WithHTTPS() HealthRequestOpt {
 	return func(o *HealthRequestOpts) {
 		o.https = true
@@ -33,6 +37,7 @@ func withLoggers(logger []*slog.Logger) HealthRequestOpt {
 	}
 }
 
+// WithUserAgent overrides the User-Agent header sent by the health check probe.
 func WithUserAgent(ua string) HealthRequestOpt {
 	return func(o *HealthRequestOpts) {
 		if ua != "" {

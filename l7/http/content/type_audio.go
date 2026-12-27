@@ -3,6 +3,7 @@
 
 package content
 
+// Audio MIME content types.
 const (
 	TypeAudioMP3     ContentType = "audio/mpeg"
 	TypeAudioMP4     ContentType = "video/mp4"

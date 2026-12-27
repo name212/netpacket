@@ -3,6 +3,7 @@
 
 package content
 
+// Shell and server-side script MIME content types.
 const (
 	TypeScriptSh  ContentType = "application/x-sh"
 	TypeScriptCSh ContentType = "application/x-csh"
