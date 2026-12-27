@@ -12,6 +12,7 @@ import (
 	"github.com/name212/netpacket/l7/http/server/middleware"
 )
 
+// Standard error messages and internal log failure messages used by response writers.
 const (
 	NotFoundMsg = "not found"
 	PanicMsg    = "internal server error"
@@ -21,10 +22,12 @@ const (
 	LogMsgErrWritePanicResponse   = "cannot write panic response"
 )
 
+// ErrNotFound is the sentinel error logged when [NotFound] writes a 404 response.
 var (
 	ErrNotFound = fmt.Errorf("%s", NotFoundMsg)
 )
 
+// Error logs err for request r, formats and writes the error body with HTTP status code using the context [middleware.ErrorWriter], and records the sent response.
 func Error(w http.ResponseWriter, r *http.Request, code int, msg string, err error) {
 	data, r := middleware.GetServerData(r)
 
@@ -40,14 +43,17 @@ func Error(w http.ResponseWriter, r *http.Request, code int, msg string, err err
 	logger.RequestErrorSent(r, code, l)
 }
 
+// NotFound writes a 404 Not Found error response for r.
 func NotFound(w http.ResponseWriter, r *http.Request) {
 	Error(w, r, http.StatusNotFound, NotFoundMsg, ErrNotFound)
 }
 
+// InternalError writes a 500 Internal Server Error response with msg and err.
 func InternalError(w http.ResponseWriter, r *http.Request, msg string, err error) {
 	Error(w, r, http.StatusInternalServerError, msg, err)
 }
 
+// Panic writes a 500 Internal Server Error response when recovering from a handler panic.
 func Panic(w http.ResponseWriter, r *http.Request, err error) {
 	data, r := middleware.GetServerData(r)
 
@@ -64,6 +70,7 @@ func Panic(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
+// LogInternalError logs an internal error for r without writing to the [http.ResponseWriter].
 func LogInternalError(w http.ResponseWriter, r *http.Request, msg string, err error) {
 	data, r := middleware.GetServerData(r)
 

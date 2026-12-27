@@ -5,10 +5,12 @@ package cert
 
 import "crypto/tls"
 
+// DefaultTLSVersion is the minimum TLS protocol version enforced by default (TLS 1.3).
 const (
 	DefaultTLSVersion = tls.VersionTLS13
 )
 
+// DefaultTLSCurves lists the preferred elliptic curves applied when [tls.Config.CurvePreferences] is empty.
 var (
 	DefaultTLSCurves = []tls.CurveID{
 		tls.X25519,
@@ -16,6 +18,7 @@ var (
 	}
 )
 
+// FillTLSConfigDefaults populates MinVersion and CurvePreferences on c if not already set.
 func FillTLSConfigDefaults(c *tls.Config, minVer ...uint16) {
 	if c == nil {
 		return
@@ -32,6 +35,7 @@ func FillTLSConfigDefaults(c *tls.Config, minVer ...uint16) {
 	}
 }
 
+// GetDefaultTLSCurves returns a defensive copy of [DefaultTLSCurves].
 func GetDefaultTLSCurves() []tls.CurveID {
 	cpy := make([]tls.CurveID, len(DefaultTLSCurves))
 	copy(cpy, DefaultTLSCurves)
