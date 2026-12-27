@@ -8,10 +8,12 @@ import (
 	"net/url"
 )
 
+// DummyURLPreparator returns u unmodified.
 func DummyURLPreparator(u *url.URL) *url.URL {
 	return u
 }
 
+// IsFullAndValid verifies that u specifies a non-empty host and an "http" or "https" scheme.
 func IsFullAndValid(u *url.URL) error {
 	hasScheme := false
 	invalidScheme := false
@@ -34,6 +36,7 @@ func IsFullAndValid(u *url.URL) error {
 	return nil
 }
 
+// GetFullPathFromURL returns u's path combined with any raw query string and fragment.
 func GetFullPathFromURL(u *url.URL) string {
 	res := u.Path
 
