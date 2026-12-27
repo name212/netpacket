@@ -1,3 +1,6 @@
 [submodule "makefile-go"]
 	path = makefile-go
 	url = git@github.com:makefile-inc/go.git
+[submodule "makefile-agents"]
+	path = makefile-agents
+	url = git@github.com:makefile-inc/agents-dev.git
