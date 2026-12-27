@@ -30,8 +30,12 @@ type NetInterface struct {
 	MTU int
 	// IsLoopback reports whether the interface is a loopback device.
 	IsLoopback bool
-	// IsDefault reports whether the interface carries the system default route.
+	// IsDefault reports whether the interface carries any system default route (IPv4 or IPv6).
 	IsDefault bool
+	// IsDefaultV4 reports whether the interface carries the active IPv4 default route.
+	IsDefaultV4 bool
+	// IsDefaultV6 reports whether the interface carries the active IPv6 default route.
+	IsDefaultV6 bool
 }
 
 // AsName reports whether name matches the primary interface name or any of its aliases.
@@ -121,14 +125,21 @@ func (n *NetInterface) CanRoutedStrict(addr netip.Addr) bool {
 	return false
 }
 
-// CanRouted reports whether addr can be routed via this interface, returning true if the interface
-// is marked as default ([NetInterface.IsDefault]) or if [NetInterface.CanRoutedStrict] matches.
+// CanRouted reports whether addr can be routed via this interface.
+// For IPv4 addresses it returns true if [NetInterface.IsDefaultV4] is set; for IPv6 addresses
+// it returns true if [NetInterface.IsDefaultV6] is set. Otherwise it falls back to [NetInterface.CanRoutedStrict].
 func (n *NetInterface) CanRouted(addr netip.Addr) bool {
 	if n == nil || !addr.IsValid() {
 		return false
 	}
 
-	if n.IsDefault {
+	legacyDefault := n.IsDefault && !n.IsDefaultV4 && !n.IsDefaultV6
+
+	if addr.Is4() && (n.IsDefaultV4 || legacyDefault) {
+		return true
+	}
+
+	if addr.Is6() && (n.IsDefaultV6 || legacyDefault) {
 		return true
 	}
 

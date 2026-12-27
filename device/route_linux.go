@@ -12,7 +12,14 @@ import (
 	"syscall"
 )
 
-const sizeofRtMsg = syscall.SizeofRtMsg
+const (
+	sizeofRtMsg     = syscall.SizeofRtMsg
+	sizeofRtNexthop = 8 // struct rtnexthop: rtnh_len (2), rtnh_flags (1), rtnh_hops (1), rtnh_ifindex (4)
+
+	rtnhFDead     = 0x1
+	rtnhFLinkdown = 0x10
+	rtnhDeadMask  = rtnhFDead | rtnhFLinkdown
+)
 
 type defaultRouteCandidate struct {
 	ifIndex  int
@@ -20,15 +27,16 @@ type defaultRouteCandidate struct {
 	table    uint32
 }
 
-// findDefaultInterfaceIndices returns the output interface indices for IPv4 and IPv6 default routes.
-// A returned index <= 0 indicates that no default route exists for that address family.
-func findDefaultInterfaceIndices(ctx context.Context, nl *netlinkSocket) (int, int, error) {
-	v4Idx, err := findDefaultRouteIfIndex(ctx, nl, syscall.AF_INET)
+// findDefaultInterfaceIndices returns the active output interface indices for IPv4 and IPv6 default routes.
+// Routes pointing to interfaces that are not [NetInterfaceStateUp] or flagged as dead/linkdown are ignored.
+// A returned index <= 0 indicates that no active default route exists for that address family.
+func findDefaultInterfaceIndices(ctx context.Context, nl *netlinkSocket, byIndex map[int]*NetInterface) (int, int, error) {
+	v4Idx, err := findDefaultRouteIfIndex(ctx, nl, syscall.AF_INET, byIndex)
 	if err != nil {
 		return 0, 0, fmt.Errorf("detect ipv4 default route: %w", err)
 	}
 
-	v6Idx, err := findDefaultRouteIfIndex(ctx, nl, syscall.AF_INET6)
+	v6Idx, err := findDefaultRouteIfIndex(ctx, nl, syscall.AF_INET6, byIndex)
 	if err != nil {
 		return 0, 0, fmt.Errorf("detect ipv6 default route: %w", err)
 	}
@@ -36,7 +44,7 @@ func findDefaultInterfaceIndices(ctx context.Context, nl *netlinkSocket) (int, i
 	return v4Idx, v6Idx, nil
 }
 
-func findDefaultRouteIfIndex(ctx context.Context, nl *netlinkSocket, family uint8) (int, error) {
+func findDefaultRouteIfIndex(ctx context.Context, nl *netlinkSocket, family uint8, byIndex map[int]*NetInterface) (int, error) {
 	msgs, err := nl.dump(ctx, syscall.RTM_GETROUTE, family)
 	if err != nil {
 		return 0, err
@@ -49,7 +57,7 @@ func findDefaultRouteIfIndex(ctx context.Context, nl *netlinkSocket, family uint
 			continue
 		}
 
-		cand, ok, err := parseDefaultRouteCandidate(m.Data, family)
+		cand, ok, err := parseDefaultRouteCandidate(m.Data, family, byIndex)
 		if err != nil {
 			return 0, err
 		}
@@ -70,7 +78,7 @@ func findDefaultRouteIfIndex(ctx context.Context, nl *netlinkSocket, family uint
 	return best.ifIndex, nil
 }
 
-func parseDefaultRouteCandidate(data []byte, expectedFamily uint8) (defaultRouteCandidate, bool, error) {
+func parseDefaultRouteCandidate(data []byte, expectedFamily uint8, byIndex map[int]*NetInterface) (defaultRouteCandidate, bool, error) {
 	if len(data) < sizeofRtMsg {
 		return defaultRouteCandidate{}, false, fmt.Errorf("short rtmsg: %d < %d", len(data), sizeofRtMsg)
 	}
@@ -90,8 +98,8 @@ func parseDefaultRouteCandidate(data []byte, expectedFamily uint8) (defaultRoute
 		return defaultRouteCandidate{}, false, nil
 	}
 
-	// Skip cloned/cached routes.
-	if flags&syscall.RTM_F_CLONED != 0 {
+	// Skip cloned/cached routes or routes marked dead/linkdown.
+	if flags&syscall.RTM_F_CLONED != 0 || flags&rtnhDeadMask != 0 {
 		return defaultRouteCandidate{}, false, nil
 	}
 
@@ -106,6 +114,7 @@ func parseDefaultRouteCandidate(data []byte, expectedFamily uint8) (defaultRoute
 	}
 
 	hasDst := false
+	var multipathData []byte
 
 	for _, attr := range attrs {
 		switch attr.typ {
@@ -113,8 +122,10 @@ func parseDefaultRouteCandidate(data []byte, expectedFamily uint8) (defaultRoute
 			hasDst = true
 		case syscall.RTA_OIF:
 			if len(attr.data) >= 4 {
-				cand.ifIndex = int(nativeEndian.Uint32(attr.data[:4]))
+				cand.ifIndex = int(int32(nativeEndian.Uint32(attr.data[:4])))
 			}
+		case syscall.RTA_MULTIPATH:
+			multipathData = attr.data
 		case syscall.RTA_PRIORITY:
 			if len(attr.data) >= 4 {
 				cand.priority = nativeEndian.Uint32(attr.data[:4])
@@ -126,7 +137,7 @@ func parseDefaultRouteCandidate(data []byte, expectedFamily uint8) (defaultRoute
 		}
 	}
 
-	if hasDst || cand.ifIndex <= 0 {
+	if hasDst {
 		return defaultRouteCandidate{}, false, nil
 	}
 
@@ -135,7 +146,55 @@ func parseDefaultRouteCandidate(data []byte, expectedFamily uint8) (defaultRoute
 		return defaultRouteCandidate{}, false, nil
 	}
 
+	if len(multipathData) > 0 {
+		mpIfIndex, ok, err := selectMultipathIfIndex(multipathData, byIndex)
+		if err != nil {
+			return defaultRouteCandidate{}, false, err
+		}
+		if !ok {
+			return defaultRouteCandidate{}, false, nil
+		}
+		cand.ifIndex = mpIfIndex
+	}
+
+	if !isInterfaceUpByIndex(cand.ifIndex, byIndex) {
+		return defaultRouteCandidate{}, false, nil
+	}
+
 	return cand, true, nil
+}
+
+func selectMultipathIfIndex(b []byte, byIndex map[int]*NetInterface) (int, bool, error) {
+	for len(b) >= sizeofRtNexthop {
+		nhLen := int(nativeEndian.Uint16(b[0:2]))
+		nhFlags := b[2]
+		nhIfIndex := int(int32(nativeEndian.Uint32(b[4:8])))
+
+		if nhLen < sizeofRtNexthop || nhLen > len(b) {
+			return 0, false, fmt.Errorf("invalid rtnexthop length %d (remaining %d)", nhLen, len(b))
+		}
+
+		if nhFlags&rtnhDeadMask == 0 && isInterfaceUpByIndex(nhIfIndex, byIndex) {
+			return nhIfIndex, true, nil
+		}
+
+		aligned := rtaAlignOf(nhLen)
+		if aligned >= len(b) {
+			break
+		}
+		b = b[aligned:]
+	}
+
+	return 0, false, nil
+}
+
+func isInterfaceUpByIndex(ifIndex int, byIndex map[int]*NetInterface) bool {
+	if ifIndex <= 0 {
+		return false
+	}
+
+	iface, ok := byIndex[ifIndex]
+	return ok && iface != nil && iface.IsUp()
 }
 
 func isBetterDefaultRoute(a, b defaultRouteCandidate) bool {

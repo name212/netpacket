@@ -58,19 +58,21 @@ func (p *linuxProvider) interfaces(ctx context.Context) ([]*NetInterface, error)
 		return nil, err
 	}
 
-	v4DefIdx, v6DefIdx, err := findDefaultInterfaceIndices(ctx, nl)
+	v4DefIdx, v6DefIdx, err := findDefaultInterfaceIndices(ctx, nl, byIndex)
 	if err != nil {
 		return nil, err
 	}
 
 	if v4DefIdx > 0 {
 		if iface, ok := byIndex[v4DefIdx]; ok {
+			iface.IsDefaultV4 = true
 			iface.IsDefault = true
 		}
 	}
 
 	if v6DefIdx > 0 {
 		if iface, ok := byIndex[v6DefIdx]; ok {
+			iface.IsDefaultV6 = true
 			iface.IsDefault = true
 		}
 	}
