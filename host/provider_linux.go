@@ -3,7 +3,7 @@
 
 //go:build linux
 
-package device
+package host
 
 import (
 	"context"

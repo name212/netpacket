@@ -1,13 +1,13 @@
 # netpacket
 
-Zero-dependency Go library (`stdlib` only) providing low-level network packet parsing (L3/L4), IP range CIDR summarization, Linux network device discovery, and a batteries-included Layer 7 HTTP server, client, and healthcheck toolkit.
+Zero-dependency Go library (`stdlib` only) providing low-level network packet parsing (L3/L4), IP range CIDR summarization, Linux network devices (interfaces) discovery, and a batteries-included Layer 7 HTTP server, client, and healthcheck toolkit.
 
 ## Features
 
 - **Zero external runtime dependencies**: Built strictly on the Go standard library (Go 1.27+).
 - **Zero-copy L3/L4 packet decoding**: Parses IPv4 headers, IPv4 options, and UDP datagrams using subslices over the input buffer without unnecessary allocations.
 - **IPv4 / IPv6 CIDR range summarization**: Splits arbitrary inclusive IP address ranges into minimal CIDR prefixes via `iter.Seq[netip.Prefix]`.
-- **Native network device & route inspection**: Discovers system network interfaces, operational states, aliases, MTU, IPv4/IPv6 prefixes, and active default gateway interfaces directly via Linux `NETLINK_ROUTE` sockets without external binaries or elevated privileges.
+- **Native network devices (interfaces) & route inspection**: Discovers system network interfaces, operational states, aliases, MTU, IPv4/IPv6 prefixes, and active default gateway interfaces directly via Linux `NETLINK_ROUTE` sockets without external binaries or elevated privileges.
 - **Production-ready HTTP/HTTPS/HTTP2 server**: Supports TCP and UNIX domain sockets, hot-reloading TLS certificates, built-in `/_healthz` and `/_readyz` probes, panic recovery, structured `slog` request logging, and graceful multi-server orchestration.
 - **Resilient HTTP client**: Pooled `http.Client` instances over TCP or UNIX sockets with configurable retries, status validation, bounded error body logging, and generic `ReadAs[T]` response decoding.
 - **CLI & ENV configuration**: Declarative flag and environment variable binding with prefix support and `scratch`-friendly container healthcheck subcommands (`_health`, `_ready`).
@@ -23,7 +23,7 @@ go get https://github.com
 | Package | Description |
 | :--- | :--- |
 | `https://github.com` | Core `Header`, `Packet`, `Kinder` interfaces, `Kind` identifiers, and sentinel error wrappers. |
-| `device` | Discovers Linux network interfaces, states, aliases, IPv4/IPv6 prefixes, routing reachability, and active default gateways via `NETLINK_ROUTE` syscalls. |
+| `host` | Discovers Linux network interfaces, states, aliases, IPv4/IPv6 prefixes, routing reachability, and active default gateways via `NETLINK_ROUTE` syscalls. |
 | `net/ip` | Summarizes inclusive IPv4/IPv6 address ranges into minimal `netip.Prefix` CIDR blocks. |
 | `net/ip/v4` | Decodes IPv4 headers, control flags, IP options, and extracts embedded TCP/UDP transport packets. |
 | `transport/udp` | Decodes 8-byte UDP headers and datagram payloads. |
@@ -211,13 +211,13 @@ import (
 	"log"
 	"net/netip"
 
-	"github.com/name212/netpacket/device"
+	"github.com/name212/netpacket/host"
 )
 
 func main() {
 	ctx := context.Background()
 
-	defIface, err := device.DefaultNetInterface(ctx)
+	defIface, err := host.DefaultNetInterface(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -228,6 +228,10 @@ func main() {
 	target := netip.MustParseAddr("8.8.8.8")
 	fmt.Printf("Can route %s via %s: %v\n", target, defIface.Name, defIface.CanRouted(target))
 
+	ifaces, err := host.NetInterfaces(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	fmt.Printf("List all:\n")
 
@@ -236,13 +240,14 @@ func main() {
 			i.Name, i.IsUp(), i.V4Addr, i.V6Addr, i.IsDefaultV4, i.IsDefaultV6, i.MTU)
 	}
 }
+
 ```
 
-#### Permissions & Linux Capabilities (`device`)
+#### Permissions & Linux Capabilities (`host`)
 
 - **No elevated privileges required**: Querying links (`RTM_GETLINK`), addresses (`RTM_GETADDR`), and routing tables (`RTM_GETROUTE`) over `AF_NETLINK` (`NETLINK_ROUTE`) is a read-only kernel operation allowed for unprivileged users.
 - **Container compatibility**: Works out of the box under `cap_drop: ALL`, non-root users, and `read_only: true` root filesystems without `CAP_NET_ADMIN` or `CAP_NET_RAW` (provided the container seccomp profile permits `socket(AF_NETLINK, ...)`).
-- **OS support**: Currently implemented for Linux (`GOOS=linux`); other operating systems return an error wrapping `device.ErrOSNotImplemented`.
+- **OS support**: Currently implemented for Linux (`GOOS=linux`); other operating systems return an error wrapping `host.ErrOSNotImplemented`.
 
 ## Development
 

@@ -1,7 +1,7 @@
 // Copyright 2026
 // license that can be found in the LICENSE file.
 
-package device
+package host
 
 import (
 	"errors"
@@ -16,6 +16,7 @@ var (
 	ErrNotFound = errors.New("network interface not found")
 )
 
+//nolint:unused
 func wrapOSNotImplementedErr(goos string) error {
 	return fmt.Errorf("%w %s", ErrOSNotImplemented, goos)
 }

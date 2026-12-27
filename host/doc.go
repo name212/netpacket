@@ -3,4 +3,4 @@
 
 // Package device provides OS-level network interface discovery, IPv4/IPv6 address inspection,
 // routing reachability checks, and default gateway detection using native system calls.
-package device
+package host

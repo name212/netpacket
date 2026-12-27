@@ -3,10 +3,11 @@
 
 //go:build !linux
 
-package device
+package host
 
 import "runtime"
 
 func newOSProvider() (provider, error) {
+	//nolint:unused
 	return nil, wrapOSNotImplementedErr(runtime.GOOS)
 }
