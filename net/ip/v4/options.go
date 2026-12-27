@@ -10,6 +10,7 @@ import (
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
+// OptionType identifies an IPv4 header option code (IANA assigned).
 type OptionType uint8
 
 // 0/0x00	EOOL	End of Option List
@@ -42,6 +43,7 @@ type OptionType uint8
 // 158/0x9E	EXP	RFC3692-style Experiment
 // 205/0xCD	FINN	Experimental Flow Control
 // 222/0xDE	EXP	RFC3692-style Experiment
+// Known IPv4 header option type codes.
 const (
 	OptionEndOfList                    OptionType = 0
 	OptionNoOperation                  OptionType = 1
@@ -75,6 +77,7 @@ const (
 	OptionRFC3692StyleExperimentFour   OptionType = 222
 )
 
+// Option represents a single decoded IPv4 header option.
 type Option struct {
 	typeID uint8
 	length uint8
@@ -119,26 +122,32 @@ func parseOptions(data []byte) ([]Option, error) {
 	return res, nil
 }
 
+// GetLength returns the total byte length of the option, including type and length bytes.
 func (o *Option) GetLength() int {
 	return int(o.length)
 }
 
+// GetData returns the option payload bytes excluding the type and length header.
 func (o *Option) GetData() []byte {
 	return o.data
 }
 
+// GetType returns the option code as an [OptionType].
 func (o *Option) GetType() OptionType {
 	return OptionType(o.typeID)
 }
 
+// TypeShort returns the short mnemonic name of the option (for example, "NOP" or "UNKNOWN").
 func (o *Option) TypeShort() string {
 	return getOptionDescription(o.GetType()).short
 }
 
+// TypeShortWithID returns the option mnemonic formatted with its numeric ID (for example, "NOP(1)").
 func (o *Option) TypeShortWithID() string {
 	return fmt.Sprintf("%s(%d)", o.TypeShort(), o.GetType())
 }
 
+// TypeLong returns the descriptive name of the option.
 func (o *Option) TypeLong() string {
 	return getOptionDescription(o.GetType()).long
 }
@@ -154,6 +163,7 @@ func (o *Option) writeData(b *strings.Builder) {
 	b.WriteString(stringsutils.ShiftOnTabs(stringsutils.BytesToHexWithWrap(data, 8), 2))
 }
 
+// String returns a formatted multi-line representation of the IPv4 option.
 func (o *Option) String() string {
 	b := strings.Builder{}
 

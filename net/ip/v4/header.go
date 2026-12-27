@@ -13,6 +13,7 @@ import (
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
+// Protocol identifies an IPv4 upper-layer protocol number (IANA assigned).
 type Protocol uint8
 
 // 1	Internet Control Message Protocol	ICMP
@@ -22,14 +23,22 @@ type Protocol uint8
 // 41	IPv6 encapsulation	ENCAP
 // 89	Open Shortest Path First	OSPF
 // 132	Stream Control Transmission Protocol	SCTP
+// Standard IPv4 protocol numbers.
 const (
-	ProtocolICMP  Protocol = 1
-	ProtocolIGMP  Protocol = 2
-	ProtocolTCP   Protocol = 6
-	ProtocolUDP   Protocol = 17
+	// ProtocolICMP is Internet Control Message Protocol (1).
+	ProtocolICMP Protocol = 1
+	// ProtocolIGMP is Internet Group Management Protocol (2).
+	ProtocolIGMP Protocol = 2
+	// ProtocolTCP is Transmission Control Protocol (6).
+	ProtocolTCP Protocol = 6
+	// ProtocolUDP is User Datagram Protocol (17).
+	ProtocolUDP Protocol = 17
+	// ProtocolENCAP is IPv6 encapsulation (41).
 	ProtocolENCAP Protocol = 41
-	ProtocolOSPF  Protocol = 89
-	ProtocolSCTP  Protocol = 132
+	// ProtocolOSPF is Open Shortest Path First (89).
+	ProtocolOSPF Protocol = 89
+	// ProtocolSCTP is Stream Control Transmission Protocol (132).
+	ProtocolSCTP Protocol = 132
 )
 
 var protocolsMap = map[Protocol]string{
@@ -42,37 +51,51 @@ var protocolsMap = map[Protocol]string{
 	ProtocolSCTP:  "SCTP",
 }
 
-// Header represents the structure of an IPv4 header
+// Header represents a decoded IPv4 packet header (20 to 60 bytes).
 type Header struct {
-	Version        uint8
-	IHL            uint8
-	ToS            uint8
-	TotalLength    uint16
+	// Version is the 4-bit IP version field (must be 4).
+	Version uint8
+	// IHL is the Internet Header Length in 32-bit words (5 to 15).
+	IHL uint8
+	// ToS is the 8-bit Type of Service (DSCP/ECN) field.
+	ToS uint8
+	// TotalLength is the total IPv4 packet length in bytes, including header and payload.
+	TotalLength uint16
+	// Identification is the 16-bit fragment identification value.
 	Identification uint16
-	Flags          uint8
+	// Flags contains the raw 3-bit IPv4 fragmentation flags.
+	Flags uint8
+	// FragmentOffset is the 13-bit fragment offset in 8-byte blocks.
 	FragmentOffset uint16
-	TTL            uint8
-	Protocol       uint8
-	Checksum       uint16
-	SourceIP       net.IP
-	DestinationIP  net.IP
-	Options        []byte
+	// TTL is the 8-bit Time to Live hop limit.
+	TTL uint8
+	// Protocol is the raw 8-bit upper-layer protocol number.
+	Protocol uint8
+	// Checksum is the 16-bit IPv4 header checksum.
+	Checksum uint16
+	// SourceIP is the 4-byte source IPv4 address.
+	SourceIP net.IP
+	// DestinationIP is the 4-byte destination IPv4 address.
+	DestinationIP net.IP
+	// Options holds the raw IPv4 header option bytes when IHL > 5, or nil otherwise.
+	Options []byte
 
 	flags Flags
 }
 
+// Flags represents the decoded 3-bit IPv4 control flags.
 type Flags struct {
-	// IsEvil
-	// first bit of flags. For correct packet should be set to 0 always
-	// ParsePacket check this flag before return Header
-	IsEvil        bool
-	DontFragment  bool
+	// IsEvil is the reserved evil bit (RFC 3514); must be false in valid packets.
+	IsEvil bool
+	// DontFragment indicates that fragmentation of the packet is prohibited (DF).
+	DontFragment bool
+	// MoreFragments indicates that additional fragments follow this packet (MF).
 	MoreFragments bool
 }
 
-// ParseHeader parses the IPv4 header from the given byte slice
-// ParseHeader save slices from data. You should copy data before parse
-// to avoid hold full data in memory
+// ParseHeader decodes and validates an IPv4 [Header] from data.
+// SourceIP, DestinationIP, and Options are subslices referencing data.
+// It returns an error if data is shorter than 20 bytes or header fields are invalid.
 func ParseHeader(data []byte) (*Header, error) {
 	if err := isValidPacket(data); err != nil {
 		return nil, err
@@ -128,42 +151,52 @@ func ParseHeader(data []byte) (*Header, error) {
 	return header, nil
 }
 
+// IsValidVersion reports whether h.Version equals 4.
 func (h *Header) IsValidVersion() bool {
 	return h.Version == 4
 }
 
+// GetSourceIPString returns the dotted-decimal string representation of SourceIP.
 func (h *Header) GetSourceIPString() string {
 	return h.SourceIP.String()
 }
 
+// GetSourceIP returns the source IPv4 address.
 func (h *Header) GetSourceIP() net.IP {
 	return h.SourceIP
 }
 
+// GetDestinationIPString returns the dotted-decimal string representation of DestinationIP.
 func (h *Header) GetDestinationIPString() string {
 	return h.DestinationIP.String()
 }
 
+// GetDestinationIP returns the destination IPv4 address.
 func (h *Header) GetDestinationIP() net.IP {
 	return h.DestinationIP
 }
 
+// GetTotalLen returns TotalLength as an int.
 func (h *Header) GetTotalLen() int {
 	return int(h.TotalLength)
 }
 
+// GetTTL returns TTL as an int.
 func (h *Header) GetTTL() int {
 	return int(h.TTL)
 }
 
+// GetProtocol returns Protocol typed as [Protocol].
 func (h *Header) GetProtocol() Protocol {
 	return Protocol(h.Protocol)
 }
 
+// GetFlags returns the parsed [Flags] structure.
 func (h *Header) GetFlags() Flags {
 	return h.flags
 }
 
+// ProtocolString returns the short uppercase name of the protocol (for example, "TCP" or "Unknown").
 func (h *Header) ProtocolString() string {
 	str, ok := protocolsMap[Protocol(h.Protocol)]
 	if ok {
@@ -173,14 +206,17 @@ func (h *Header) ProtocolString() string {
 	return "Unknown"
 }
 
+// HeaderLen returns the IPv4 header length in bytes (IHL * 4).
 func (h *Header) HeaderLen() int {
 	return headerLen(h.IHL)
 }
 
+// Kind returns [Kind] ("IPv4").
 func (h *Header) Kind() netpacket.Kind {
 	return Kind
 }
 
+// String returns a multi-line human-readable representation of the IPv4 header.
 func (h *Header) String() string {
 	s := strings.Builder{}
 
@@ -201,6 +237,7 @@ func (h *Header) String() string {
 	return s.String()
 }
 
+// ParseOptions decodes h.Options into a slice of [Option] entries.
 func (h *Header) ParseOptions() ([]Option, error) {
 	return parseOptions(h.Options)
 }
