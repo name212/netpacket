@@ -9,6 +9,7 @@ import (
 	"github.com/name212/netpacket"
 )
 
+// Packet represents a TCP packet (currently a placeholder stub).
 type Packet struct {
 	header *Header
 
@@ -16,9 +17,7 @@ type Packet struct {
 	payload    []byte
 }
 
-// ParsePacket
-// ParsePacked save s
-// Warning! TODO not implemented
+// ParsePacket parses a TCP [Packet] from data (currently unimplemented).
 func ParsePacket(data []byte) (*Packet, error) {
 	header, err := ParseHeader(data)
 	if err != nil {
@@ -31,41 +30,45 @@ func ParsePacket(data []byte) (*Packet, error) {
 	}, nil
 }
 
+// GetPayload returns the TCP payload bytes (currently nil; unimplemented).
 func (p *Packet) GetPayload() []byte {
 	return p.payload
 }
 
+// GetHeader returns the TCP [Header].
 func (p *Packet) GetHeader() *Header {
 	return p.header
 }
 
+// GetHeaderData returns the raw TCP header bytes (currently nil; unimplemented).
 func (p *Packet) GetHeaderData() []byte {
 	return p.headerData
 }
 
+// Kind returns [Kind] ("TCP").
 func (p *Packet) Kind() netpacket.Kind {
 	return Kind
 }
 
+// GetSourcePort returns the TCP source port (currently returns 0; unimplemented).
 func (p *Packet) GetSourcePort() int {
 	// todo implement
 	return 0
 }
 
+// GetDestinationPort returns the TCP destination port (currently returns 0; unimplemented).
 func (p *Packet) GetDestinationPort() int {
 	// todo implement
 	return 0
 }
 
+// String returns a placeholder string indicating TCP packet formatting is not yet implemented.
 func (p *Packet) String() string {
 	// todo implement
 	return "TCP Packet:\n\tNot implemented yet"
 }
 
-// ExtractPayload extract payload from data without full parsing header
-// ExtractPayload returns subslice from data. You should copy data before parse
-// to avoid hold full data in memory
-// Warning! TODO not implemented
+// ExtractPayload extracts the TCP payload from data (currently unimplemented; returns [netpacket.ErrNotImplemented]).
 func ExtractPayload(data []byte) ([]byte, error) {
 	return nil, netpacket.WrapNotImplementedErr(errors.New("TCP"))
 }

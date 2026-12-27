@@ -10,6 +10,8 @@ import (
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
+// Datagram represents a parsed UDP datagram containing its [Header], raw header bytes, and payload.
+// Datagram retains subslices referencing the original input buffer.
 type Datagram struct {
 	header *Header
 
@@ -17,11 +19,8 @@ type Datagram struct {
 	payload    []byte
 }
 
-// ParseDatagram
-// Parse header and extract payload from datagram
-// Also save header data as subslice data
-// ParseDatagram save slices from data. You should copy data before parse
-// to avoid hold full data in memory
+// ParseDatagram parses the UDP header and extracts the payload subslice from data.
+// It returns an error wrapping [netpacket.ErrCannotParseHeader] if data is shorter than 8 bytes.
 func ParseDatagram(data []byte) (*Datagram, error) {
 	header, err := ParseHeader(data)
 	if err != nil {
@@ -35,30 +34,37 @@ func ParseDatagram(data []byte) (*Datagram, error) {
 	}, nil
 }
 
+// GetPayload returns the UDP payload bytes following the 8-byte header.
 func (d *Datagram) GetPayload() []byte {
 	return d.payload
 }
 
+// GetHeader returns the parsed UDP [Header].
 func (d *Datagram) GetHeader() *Header {
 	return d.header
 }
 
+// GetHeaderData returns the raw 8-byte UDP header subslice.
 func (d *Datagram) GetHeaderData() []byte {
 	return d.headerData
 }
 
+// Kind returns [Kind] ("UDP").
 func (d *Datagram) Kind() netpacket.Kind {
 	return Kind
 }
 
+// GetSourcePort returns the UDP source port as an int.
 func (d *Datagram) GetSourcePort() int {
 	return d.header.GetSourcePort()
 }
 
+// GetDestinationPort returns the UDP destination port as an int.
 func (d *Datagram) GetDestinationPort() int {
 	return d.header.GetDestinationPort()
 }
 
+// String returns a formatted multi-line dump of the UDP datagram header and payload length.
 func (d *Datagram) String() string {
 	b := strings.Builder{}
 
@@ -70,9 +76,7 @@ func (d *Datagram) String() string {
 	return b.String()
 }
 
-// ExtractPayload extract payload from data without full parsing header
-// ExtractPayload returns subslice from data. You should copy data before parse
-// to avoid hold full data in memory
+// ExtractPayload validates the minimum UDP header length and returns the payload subslice from data.
 func ExtractPayload(data []byte) ([]byte, error) {
 	if err := isValidDatagram(data); err != nil {
 		return nil, err

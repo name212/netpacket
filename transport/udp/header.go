@@ -12,16 +12,20 @@ import (
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
+// Header represents the decoded 8-byte header of a UDP datagram.
 type Header struct {
-	SourcePort      uint16
+	// SourcePort is the sender's 16-bit UDP port number.
+	SourcePort uint16
+	// DestinationPort is the receiver's 16-bit UDP port number.
 	DestinationPort uint16
-	Length          uint16
-	Checksum        uint16
+	// Length is the total length in bytes of the UDP header and payload.
+	Length uint16
+	// Checksum is the 16-bit UDP error-checking checksum.
+	Checksum uint16
 }
 
-// ParseHeader
-// header datagram from bytes
-// no save any subslices from data in header
+// ParseHeader decodes an 8-byte UDP [Header] from the beginning of data without retaining subslices of data.
+// It returns an error wrapping [netpacket.ErrShortData] if data has fewer than 8 bytes.
 func ParseHeader(data []byte) (*Header, error) {
 	if err := isValidDatagram(data); err != nil {
 		return nil, err
@@ -35,26 +39,32 @@ func ParseHeader(data []byte) (*Header, error) {
 	}, nil
 }
 
+// GetSourcePort returns the UDP source port as an int.
 func (h *Header) GetSourcePort() int {
 	return int(h.SourcePort)
 }
 
+// GetDestinationPort returns the UDP destination port as an int.
 func (h *Header) GetDestinationPort() int {
 	return int(h.DestinationPort)
 }
 
+// DatagramLen returns the total UDP datagram length declared in the header.
 func (h *Header) DatagramLen() int {
 	return int(h.Length)
 }
 
+// HeaderLen returns the fixed UDP header size in bytes (8).
 func (h *Header) HeaderLen() int {
 	return headerLength
 }
 
+// Kind returns [Kind] ("UDP").
 func (h *Header) Kind() netpacket.Kind {
 	return Kind
 }
 
+// String returns a multi-line human-readable representation of the UDP header.
 func (h *Header) String() string {
 	s := strings.Builder{}
 
