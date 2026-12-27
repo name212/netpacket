@@ -1,0 +1,36 @@
+{
+  "name": "Go & Agent Sandbox",
+  "image": "nmit212/dev-container@sha256:c9f3a236dd54e543abcbdd4b13b9501a180cdf7782e280d7c3c2120e032f3a8d",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "saoudrizwan.claude-dev",
+        "golang.go"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "go.lintTool": "golangci-lint",
+        "go.lintOnSave": "package",
+        "go.toolsManagement.autoUpdate": false
+      }
+    }
+  },
+  "remoteUser": "vscode",
+  "initializeCommand": "mkdir -p -m 0700 \"${HOME}/.go-mod-proxy/socket\"",
+  "runArgs": [
+    "--env-file",
+    "${localWorkspaceFolder}/.devcontainer/.env"
+  ],
+  "mounts": [
+    "source=cline-storage,target=/home/vscode/.vscode-server/data/User/globalStorage/saoudrizwan.claude-dev,type=volume",
+    "source=go-mod-cache,target=/home/vscode/go/pkg/mod,type=volume",
+    "source=go-build-cache,target=/home/vscode/.cache/go-build,type=volume",
+    "source=${localEnv:HOME}/.go-mod-proxy/socket,target=/run/goproxy,type=bind",
+    "source=${localEnv:HOME}/go/pkg/mod/cache/download,target=/host-gomodcache,type=bind,readonly"
+  ],
+  "containerEnv": {
+    "GOPROXY": "http://127.0.0.1:18877,file:///host-gomodcache,https://golang.org,direct"
+  },
+  "postCreateCommand": "/pre-start.sh",
+  "postStartCommand": "/post-start.sh"
+}
