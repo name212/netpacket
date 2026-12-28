@@ -276,3 +276,48 @@ func parseAddrMessage(data []byte) (int, netip.Prefix, bool, bool, error) {
 
 	return ifIndex, prefix, family == syscall.AF_INET6, true, nil
 }
+
+func (p *linuxProvider) interfaceByName(ctx context.Context, name string) (*NetInterface, error) {
+	nl, err := openNetlinkRouteSocket()
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		_ = nl.close()
+	}()
+
+	msg, err := nl.getLinkByName(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+
+	idx, iface, err := parseLinkMessage(msg.Data)
+	if err != nil {
+		return nil, fmt.Errorf("parse link message: %w", err)
+	}
+
+	byIndex := map[int]*NetInterface{
+		idx: iface,
+	}
+
+	if err := p.populateAddresses(ctx, nl, byIndex); err != nil {
+		return nil, err
+	}
+
+	v4DefIdx, v6DefIdx, err := findDefaultInterfaceIndices(ctx, nl, byIndex)
+	if err != nil {
+		return nil, err
+	}
+
+	if v4DefIdx == idx {
+		iface.IsDefaultV4 = true
+		iface.IsDefault = true
+	}
+
+	if v6DefIdx == idx {
+		iface.IsDefaultV6 = true
+		iface.IsDefault = true
+	}
+
+	return iface, nil
+}

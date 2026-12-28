@@ -60,6 +60,46 @@ func NewURLAddr(u *url.URL) (*URLAddr, error) {
 	}, nil
 }
 
+// NewURLStrAddr parse u as URL, normalizes missing ports based on scheme, and returns a [URLAddr].
+func NewURLStrAddr(u string) (*URLAddr, error) {
+	parsed, err := url.Parse(u)
+	if err != nil {
+		return nil, fmt.Errorf("cannot parse url for URLAddr: %w", err)
+	}
+
+	return NewURLAddr(parsed)
+}
+
+// NewUnixAddr returns URLAddr for unix socket
+func NewUnixAddr(pathWithPrefix string) (*URLAddr, error) {
+	if !unix.IsUnix(pathWithPrefix) {
+		return nil, fmt.Errorf("passed url is not unix socket url")
+	}
+
+	u := &url.URL{
+		Host: pathWithPrefix,
+	}
+
+	return &URLAddr{
+		url: u,
+	}, nil
+}
+
+// NewUnixAddr returns URLAddr for unix socket
+func NewUnixPathAddr(path string) *URLAddr {
+	if !unix.IsUnix(path) {
+		path = unix.SocketPrefix + path
+	}
+
+	u := &url.URL{
+		Host: path,
+	}
+
+	return &URLAddr{
+		url: u,
+	}
+}
+
 // URL returns the underlying normalized [*url.URL].
 func (a *URLAddr) URL() *url.URL {
 	return a.url

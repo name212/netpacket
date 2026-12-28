@@ -4,10 +4,13 @@
 package client
 
 import (
+	"fmt"
 	"log/slog"
 	"math"
+	"net/netip"
 	"time"
 
+	"github.com/name212/netpacket/host"
 	"github.com/name212/netpacket/l7/http/server/middleware"
 )
 
@@ -40,6 +43,7 @@ type ClientOpts struct {
 	logBodyLimit          int64
 	retrier               *Retrier
 	insecure              bool
+	overIP                *overIPOpt
 }
 
 // ClientOpt mutates [ClientOpts] when constructing a [Client].
@@ -57,7 +61,8 @@ func newClientOpts() *ClientOpts {
 		logBodyErr:            slog.LevelDebug,
 		logBodyLimit:          DefaultLogBodyLimit,
 		retrier:               nil,
-		insecure:              true,
+		insecure:              false,
+		overIP:                nil,
 	}
 }
 
@@ -188,6 +193,66 @@ func WithClientRetrier(r *Retrier) ClientOpt {
 	}
 }
 
+// WithClientOverIPString binds outgoing TCP connections to the local IP address parsed from ip.
+// If ip is empty, it is a no-op; if ip is invalid, it returns an error.
+func WithClientOverIPString(ip string) (ClientOpt, error) {
+	if ip == "" {
+		return func(*ClientOpts) {}, nil
+	}
+
+	parsed, err := netip.ParseAddr(ip)
+	if err != nil {
+		return nil, fmt.Errorf("invalid over ip '%s': %w", ip, err)
+	}
+
+	return func(o *ClientOpts) {
+		o.overIP = newOverIPtFromAddr(parsed)
+	}, nil
+}
+
+// WithClientOverIP binds outgoing TCP connections to the local IP address ip.
+// It returns an error if ip is invalid.
+func WithClientOverIP(ip netip.Addr) (ClientOpt, error) {
+	if !ip.IsValid() {
+		return nil, fmt.Errorf("invalid over ip address")
+	}
+
+	overIP := newOverIPtFromAddr(ip)
+
+	return func(o *ClientOpts) {
+		o.overIP = overIP
+	}, nil
+}
+
+// WithClientOverInterfaceName resolves the local IP from network interface ifaceName before each request.
+// If ifaceName is empty, it is a no-op.
+func WithClientOverInterfaceName(ifaceName string) ClientOpt {
+	return func(o *ClientOpts) {
+		if ifaceName == "" {
+			return
+		}
+
+		o.overIP = &overIPOpt{
+			ip:        "",
+			ifaceName: ifaceName,
+		}
+	}
+}
+
+// WithClientOverInterface resolves the local IP from iface's name before each request.
+func WithClientOverInterface(iface *host.NetInterface) ClientOpt {
+	return func(o *ClientOpts) {
+		if iface == nil || iface.Name == "" {
+			return
+		}
+
+		o.overIP = &overIPOpt{
+			ip:        "",
+			ifaceName: iface.Name,
+		}
+	}
+}
+
 // StatusChecker200X reports whether code is in the 2xx range (200 <= code < 299).
 func StatusChecker200X(code int) bool {
 	return code >= 200 && code < 299
@@ -254,4 +319,22 @@ func (o *ClientOpts) responseBodyErrLogFunc(logger *slog.Logger) LogFunc {
 
 func (o *ClientOpts) isHTTPS() bool {
 	return o.scheme == schemeHTTPS
+}
+
+type overIPOpt struct {
+	ip        string
+	ifaceName string
+	zone      string
+}
+
+func newOverIPtFromAddr(ip netip.Addr) *overIPOpt {
+	unmapped := ip.Unmap()
+	ipStr := unmapped.String()
+	zone := unmapped.Zone()
+
+	return &overIPOpt{
+		ip:        ipStr,
+		ifaceName: "",
+		zone:      zone,
+	}
 }
