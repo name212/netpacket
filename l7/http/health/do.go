@@ -16,13 +16,16 @@ import (
 	"github.com/name212/netpacket/l7/http/log"
 	"github.com/name212/netpacket/l7/http/server"
 	"github.com/name212/netpacket/l7/params/bind"
+	l7url "github.com/name212/netpacket/l7/url"
 )
 
-// Default User-Agent and environment variable names controlling TLS in health check subcommands.
+// Default User-Agent and environment variable names controlling TLS and path prefix in health check subcommands.
 const (
-	DefaultUserAgent   = "health-checker/0.0"
-	HTTPSEnableEnvName = "__HEALTH_CHECK_HTTPS"
-	HTTPSEnvEnvName    = "__HEALTH_CHECK_HTTPS_ENV_NAME"
+	DefaultUserAgent     = "health-checker/0.0"
+	HTTPSEnableEnvName   = "__HEALTH_CHECK_HTTPS"
+	HTTPSEnvEnvName      = "__HEALTH_CHECK_HTTPS_ENV_NAME"
+	PathPrefixEnvName    = "__HEALTH_CHECK_PATH_PREFIX"
+	PathPrefixEnvEnvName = "__HEALTH_CHECK_PATH_PREFIX_ENV_NAME"
 )
 
 var (
@@ -54,7 +57,9 @@ func doHealth(ctx context.Context, addr *bind.Addr, path string, opts ...HealthR
 		cOpts = append(cOpts, httpsOpt, insecureOpt)
 	}
 
-	err := client.Head(ctx, addr, path, cOpts...)
+	fullPath := l7url.PrependPathPrefix(path, opt.pathPrefix)
+
+	err := client.Head(ctx, addr, fullPath, cOpts...)
 	if err != nil {
 		return fmt.Errorf("server '%s' is not %s: %w", addr.Addr(), msg, err)
 	}
@@ -89,6 +94,7 @@ func doHealthAsCmd(p *bind.AddrParams, cmdName, path string, logger []*slog.Logg
 	}
 
 	opts = fillHTTPSOpts(opts)
+	opts = fillPathPrefixOpts(opts)
 
 	if err := doHealth(ctx, addr, path, opts...); err != nil {
 		logAndExitError(path, err, logger)
@@ -161,6 +167,20 @@ func fillHTTPSOpts(opts []HealthRequestOpt) []HealthRequestOpt {
 	if envName := os.Getenv(HTTPSEnvEnvName); envName != "" {
 		if e := os.Getenv(envName); isEnvTrue(e) {
 			return append(opts, WithHTTPS())
+		}
+	}
+
+	return opts
+}
+
+func fillPathPrefixOpts(opts []HealthRequestOpt) []HealthRequestOpt {
+	if prefix := os.Getenv(PathPrefixEnvName); prefix != "" {
+		return append(opts, WithPathPrefix(prefix))
+	}
+
+	if envName := os.Getenv(PathPrefixEnvEnvName); envName != "" {
+		if prefix := os.Getenv(envName); prefix != "" {
+			return append(opts, WithPathPrefix(prefix))
 		}
 	}
 
