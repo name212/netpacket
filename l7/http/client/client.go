@@ -136,9 +136,9 @@ func NewClient(addr Addr, opts ...ClientOpt) (*Client, error) {
 
 	resultTransport := defaultTransport.Clone()
 	resultTransport.DialContext = buildDialContext(
-		dialProtocol, 
-		dialHost, 
-		localIP, 
+		dialProtocol,
+		dialHost,
+		localIP,
 		localZone,
 		clientOpts.overIP.getIfaceName(),
 		clientOpts.overIP.isBindHard(),
