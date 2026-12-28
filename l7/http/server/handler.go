@@ -11,6 +11,7 @@ import (
 	"github.com/name212/netpacket/l7/http/server/log"
 	"github.com/name212/netpacket/l7/http/server/middleware"
 	"github.com/name212/netpacket/l7/http/server/response"
+	l7url "github.com/name212/netpacket/l7/url"
 	"github.com/name212/netpacket/utils/value"
 )
 
@@ -35,20 +36,7 @@ type (
 )
 
 func getHandler(opts *middleWareParams, bindAddr string) http.Handler {
-	healthHandler := &healthCheckHandler{
-		healthZ: opts.healthZ,
-		readyZ:  opts.readyZ,
-	}
-
-	healthPathsChecker := func(p string) bool {
-		return p == HealthZPath
-	}
-
-	if opts.readyZ != nil {
-		healthPathsChecker = func(p string) bool {
-			return p == HealthZPath || p == ReadyZPath
-		}
-	}
+	healthHandler := newHealthCheckHandler(opts.ServerOpts)
 
 	panicHandler := opts.panicHandler
 
@@ -70,32 +58,11 @@ func getHandler(opts *middleWareParams, bindAddr string) http.Handler {
 
 	userHandler := opts.handler
 
-	if value.IsNil(userHandler) {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if panicHandler != nil {
-				defer func() {
-					err := recover()
-					if value.IsNil(err) {
-						return
-					}
-					handlePanic(w, r, err, debug.Stack())
-				}()
-			}
-
-			if r = setMiddlewares(w, r, opts); r == nil {
-				return
-			}
-
-			if !healthPathsChecker(r.URL.Path) {
-				response.NotFound(w, r)
-				return
-			}
-
-			healthHandler.ServeHTTP(w, r)
-		})
-	}
-
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			BodyClose(r)
+		}()
+
 		if panicHandler != nil {
 			defer func() {
 				err := recover()
@@ -110,8 +77,12 @@ func getHandler(opts *middleWareParams, bindAddr string) http.Handler {
 			return
 		}
 
-		if healthPathsChecker(r.URL.Path) {
-			healthHandler.ServeHTTP(w, r)
+		if healthHandler.doHealth(w, r) {
+			return
+		}
+
+		if value.IsNil(userHandler) {
+			response.NotFound(w, r)
 			return
 		}
 
@@ -128,33 +99,37 @@ func setMiddlewares(w http.ResponseWriter, r *http.Request, opts *middleWarePara
 }
 
 type healthCheckHandler struct {
-	readyZ  ReadyZHandler
-	healthZ HealthZHandler
+	readyZ         ReadyZHandler
+	readyZFullPath string
+
+	healthZ         HealthZHandler
+	healthZFullPath string
 }
 
-func (h *healthCheckHandler) doHealth(r *http.Request) error {
+func newHealthCheckHandler(opts *ServerOpts) *healthCheckHandler {
+	return &healthCheckHandler{
+		healthZ:         opts.healthZ,
+		healthZFullPath: l7url.PrependPathPrefix(HealthZPath, opts.healthPathPrefix),
+
+		readyZ:         opts.readyZ,
+		readyZFullPath: l7url.PrependPathPrefix(ReadyZPath, opts.healthPathPrefix),
+	}
+}
+
+func (h *healthCheckHandler) doHealth(w http.ResponseWriter, r *http.Request) bool {
 	var handler healthHandler
 
 	switch r.URL.Path {
-	case HealthZPath:
+	case h.healthZFullPath:
 		handler = h.healthZ
-	case ReadyZPath:
+	case h.readyZFullPath:
+		if h.readyZ == nil {
+			return false
+		}
 		handler = h.readyZ
 	default:
-		return nil
+		return false
 	}
-
-	if handler != nil {
-		if err := handler(r); err != nil {
-			return fmt.Errorf("%s user handler returns error: %w", r.URL.Path, err)
-		}
-	}
-
-	return nil
-}
-
-func (h *healthCheckHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	defer BodyClose(r)
 
 	if !IsHead(r) && !IsGet(r) {
 		response.Error(
@@ -164,25 +139,30 @@ func (h *healthCheckHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fmt.Sprintf("incorrect method '%s' for healthz, should be '%s' or '%s'", r.Method, http.MethodHead, http.MethodGet),
 			nil,
 		)
-		return
+		return true
 	}
 
-	if err := h.doHealth(r); err != nil {
-		response.Error(
-			w,
-			r,
-			http.StatusBadRequest,
-			"not health",
-			err,
-		)
+	if handler != nil {
+		if err := handler(r); err != nil {
+			response.InternalError(
+				w,
+				r,
+				"not health",
+				err,
+			)
+
+			return true
+		}
 	}
 
 	if IsGet(r) {
 		response.OK(w, r, okHealthZResponse)
-		return
+		return true
 	}
 
 	response.Head(w, r, http.StatusOK)
+
+	return true
 }
 
 type middleWareParams struct {

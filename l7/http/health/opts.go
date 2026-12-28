@@ -7,9 +7,10 @@ import "log/slog"
 
 // HealthRequestOpts holds configuration options for an outbound health or readiness probe.
 type HealthRequestOpts struct {
-	logger    []*slog.Logger
-	userAgent string
-	https     bool
+	logger     []*slog.Logger
+	userAgent  string
+	https      bool
+	pathPrefix string
 }
 
 // HealthRequestOpt configures [HealthRequestOpts] for a health check request.
@@ -28,6 +29,15 @@ func WithLogger(logger *slog.Logger) HealthRequestOpt {
 func WithHTTPS() HealthRequestOpt {
 	return func(o *HealthRequestOpts) {
 		o.https = true
+	}
+}
+
+// WithPathPrefix prepends prefix to the health or readiness probe URL path.
+func WithPathPrefix(prefix string) HealthRequestOpt {
+	return func(o *HealthRequestOpts) {
+		if prefix != "" {
+			o.pathPrefix = prefix
+		}
 	}
 }
 

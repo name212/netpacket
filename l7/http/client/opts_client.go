@@ -12,6 +12,7 @@ import (
 
 	"github.com/name212/netpacket/host"
 	"github.com/name212/netpacket/l7/http/server/middleware"
+	l7url "github.com/name212/netpacket/l7/url"
 )
 
 // Default client timeout and response body logging size constants.
@@ -21,9 +22,6 @@ const (
 
 	userAgentHeader = "User-Agent"
 	noLogBodyLevel  = math.MaxInt
-
-	schemeHTTP  = "http"
-	schemeHTTPS = "https"
 )
 
 // Headers is a map of HTTP header names to values attached to outgoing requests.
@@ -53,7 +51,7 @@ func newClientOpts() *ClientOpts {
 	return &ClientOpts{
 		headers:               nil,
 		timeout:               DefaultTimeoutSeconds * time.Second,
-		scheme:                schemeHTTP,
+		scheme:                l7url.SchemeHTTP,
 		noReplaceHost:         false,
 		urlPreparator:         DummyURLPreparator,
 		statusChecker:         StatusChecker200X,
@@ -130,7 +128,7 @@ func WithClientUserAgent(a string) ClientOpt {
 // WithClientHTTPS configures the client to use the "https" URL scheme by default.
 func WithClientHTTPS() ClientOpt {
 	return func(o *ClientOpts) {
-		o.scheme = schemeHTTPS
+		o.scheme = l7url.SchemeHTTPS
 	}
 }
 
@@ -314,7 +312,7 @@ func (o *ClientOpts) responseBodyErrLogFunc(logger *slog.Logger) LogFunc {
 }
 
 func (o *ClientOpts) isHTTPS() bool {
-	return o.scheme == schemeHTTPS
+	return o.scheme == l7url.SchemeHTTPS
 }
 
 type overIPOpt struct {

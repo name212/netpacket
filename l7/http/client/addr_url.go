@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/name212/netpacket/l7/params/unix"
+	l7url "github.com/name212/netpacket/l7/url"
 )
 
 var _ Addr = &URLAddr{}
@@ -42,16 +43,16 @@ func NewURLAddr(u *url.URL) (*URLAddr, error) {
 
 		scheme := cpy.Scheme
 		if scheme == "" {
-			scheme = schemeHTTP
+			scheme = l7url.SchemeHTTP
 		}
 
 		switch scheme {
-		case schemeHTTPS:
+		case l7url.SchemeHTTPS:
 			cpy.Host = net.JoinHostPort(cpy.Host, "443")
-		case schemeHTTP:
+		case l7url.SchemeHTTP:
 			cpy.Host = net.JoinHostPort(cpy.Host, "80")
 		default:
-			return nil, fmt.Errorf("incorrect scheme '%s' for url should be %s or %s", scheme, schemeHTTP, schemeHTTPS)
+			return nil, fmt.Errorf("incorrect scheme '%s' for url should be %s or %s", scheme, l7url.SchemeHTTP, l7url.SchemeHTTPS)
 		}
 	}
 

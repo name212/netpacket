@@ -14,6 +14,7 @@ import (
 
 	"github.com/name212/netpacket/host"
 	"github.com/name212/netpacket/l7/http/content"
+	l7url "github.com/name212/netpacket/l7/url"
 	"github.com/name212/netpacket/utils/value"
 )
 
@@ -140,7 +141,7 @@ func (c *Client) prepareRequestOpts(method string, path string, opts []RequestOp
 		return nil, "", c.err("url is incorrect", err, method, rURL.Path)
 	}
 
-	if err := IsFullAndValid(rURL); err != nil {
+	if err := l7url.IsFullAndValid(rURL); err != nil {
 		return nil, "", err
 	}
 
