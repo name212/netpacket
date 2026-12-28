@@ -1,64 +1,97 @@
 package url
 
 import (
-	"fmt"
 	"net/url"
 	"strings"
 )
 
 const pathSeparatorSymbol = "/"
 
-// AppendPathSuffix add suffix to base path with checking to no add multiple /
-// Warning! Function do not check if base path contains query params
+func hasTrailingSlash(s string) bool {
+	return strings.HasSuffix(s, pathSeparatorSymbol)
+}
+
+func withTrailingSlash(s string, keep bool) string {
+	if keep && !strings.HasSuffix(s, pathSeparatorSymbol) {
+		return s + pathSeparatorSymbol
+	}
+	return s
+}
+
+// AppendPathSuffix adds suffix to base path, ensuring a single leading slash,
+// preserving trailing slash, and avoiding duplicate slashes or duplicate trailing segments.
+// Warning: does not check if base path contains query params.
 func AppendPathSuffix(base, suffix string) string {
-	if suffix == "" {
-		return base
+	baseTrimmed := strings.Trim(base, pathSeparatorSymbol)
+	suffixTrimmed := strings.Trim(suffix, pathSeparatorSymbol)
+
+	if suffixTrimmed == "" {
+		if baseTrimmed == "" {
+			if hasTrailingSlash(base) || hasTrailingSlash(suffix) {
+				return pathSeparatorSymbol
+			}
+			return ""
+		}
+		keepSlash := hasTrailingSlash(base) || hasTrailingSlash(suffix)
+		return withTrailingSlash(pathSeparatorSymbol+baseTrimmed, keepSlash)
 	}
 
-	if !strings.HasPrefix(suffix, pathSeparatorSymbol) {
-		suffix = pathSeparatorSymbol + suffix
-	}
-
-	baseTrimmed := strings.TrimRight(base, pathSeparatorSymbol)
 	if baseTrimmed == "" {
-		return suffix
+		return withTrailingSlash(pathSeparatorSymbol+suffixTrimmed, hasTrailingSlash(suffix))
 	}
 
-	if !strings.HasSuffix(base, suffix) {
-		return baseTrimmed + suffix
+	if baseTrimmed == suffixTrimmed || strings.HasSuffix(baseTrimmed, pathSeparatorSymbol+suffixTrimmed) {
+		keepSlash := hasTrailingSlash(base) || hasTrailingSlash(suffix)
+		return withTrailingSlash(pathSeparatorSymbol+baseTrimmed, keepSlash)
 	}
 
-	return base
+	res := pathSeparatorSymbol + baseTrimmed + pathSeparatorSymbol + suffixTrimmed
+	return withTrailingSlash(res, hasTrailingSlash(suffix))
 }
 
-// AppendPathSuffixURL same as AppendPathSuffix for *url.URL in-place but update u.Path
+// AppendPathSuffixURL updates u.Path in-place using AppendPathSuffix.
 func AppendPathSuffixURL(u *url.URL, suffix string) {
+	if u == nil {
+		return
+	}
 	u.Path = AppendPathSuffix(u.Path, suffix)
+	u.RawPath = ""
 }
 
-// PrependPathPrefix add prefix to base path with checking to no add multiple /
+// PrependPathPrefix adds prefix to base path, ensuring a single leading slash,
+// preserving trailing slash, and avoiding duplicate slashes or duplicate leading segments.
 func PrependPathPrefix(base, prefix string) string {
-	if prefix == "" {
-		return base
+	baseTrimmed := strings.Trim(base, pathSeparatorSymbol)
+	prefixTrimmed := strings.Trim(prefix, pathSeparatorSymbol)
+
+	if prefixTrimmed == "" {
+		if baseTrimmed == "" {
+			if hasTrailingSlash(base) || hasTrailingSlash(prefix) {
+				return pathSeparatorSymbol
+			}
+			return ""
+		}
+		return withTrailingSlash(pathSeparatorSymbol+baseTrimmed, hasTrailingSlash(base))
 	}
 
-	if !strings.HasPrefix(prefix, pathSeparatorSymbol) {
-		prefix = pathSeparatorSymbol + prefix
-	}
-
-	baseTrimmed := strings.TrimLeft(base, "/")
 	if baseTrimmed == "" {
-		return prefix
+		keepSlash := hasTrailingSlash(base) || hasTrailingSlash(prefix)
+		return withTrailingSlash(pathSeparatorSymbol+prefixTrimmed, keepSlash)
 	}
 
-	if !strings.HasPrefix(base, prefix) {
-		return fmt.Sprintf("%s%s%s", prefix, pathSeparatorSymbol, baseTrimmed)
+	if baseTrimmed == prefixTrimmed || strings.HasPrefix(baseTrimmed, prefixTrimmed+pathSeparatorSymbol) {
+		return withTrailingSlash(pathSeparatorSymbol+baseTrimmed, hasTrailingSlash(base))
 	}
 
-	return base
+	res := pathSeparatorSymbol + prefixTrimmed + pathSeparatorSymbol + baseTrimmed
+	return withTrailingSlash(res, hasTrailingSlash(base))
 }
 
-// PrependPathPrefixURL same as PrependPathPrefix for *url.URL in-place but update u.Path
+// PrependPathPrefixURL updates u.Path in-place using PrependPathPrefix.
 func PrependPathPrefixURL(u *url.URL, prefix string) {
+	if u == nil {
+		return
+	}
 	u.Path = PrependPathPrefix(u.Path, prefix)
+	u.RawPath = ""
 }

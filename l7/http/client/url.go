@@ -4,8 +4,9 @@
 package client
 
 import (
-	"fmt"
 	"net/url"
+
+	l7url "github.com/name212/netpacket/l7/url"
 )
 
 // DummyURLPreparator returns u unmodified.
@@ -14,39 +15,13 @@ func DummyURLPreparator(u *url.URL) *url.URL {
 }
 
 // IsFullAndValid verifies that u specifies a non-empty host and an "http" or "https" scheme.
+// Deprecated: use l7/url.IsFullAndValid
 func IsFullAndValid(u *url.URL) error {
-	hasScheme := false
-	invalidScheme := false
-	hasHost := false
-
-	if u.Scheme == "" {
-		hasScheme = true
-	} else if u.Scheme != schemeHTTP && u.Scheme != schemeHTTPS {
-		invalidScheme = true
-	}
-
-	if u.Host == "" {
-		hasHost = true
-	}
-
-	if hasHost || hasScheme || invalidScheme {
-		return fmt.Errorf("url is not full, has scheme %v, invalid scheme %v, has host %v", hasScheme, invalidScheme, hasHost)
-	}
-
-	return nil
+	return l7url.IsFullAndValid(u)
 }
 
 // GetFullPathFromURL returns u's path combined with any raw query string and fragment.
+// Deprecated: use l7/url.GetFullPathFromURL
 func GetFullPathFromURL(u *url.URL) string {
-	res := u.Path
-
-	if u.RawQuery != "" {
-		res = fmt.Sprintf("%s?%s", res, u.RawQuery)
-	}
-
-	if u.Fragment != "" {
-		res = fmt.Sprintf("%s#%s", res, u.Fragment)
-	}
-
-	return res
+	return l7url.GetFullPathFromURL(u)
 }

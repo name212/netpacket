@@ -45,20 +45,21 @@ type (
 
 	// ServerOpts holds internal configuration assembled from [ServerOpt] functional options.
 	ServerOpts struct {
-		errorWriter    middleware.ErrorWriter
-		handler        http.Handler
-		userIDConsumer middleware.UserIDConsumer
-		requestIDLen   int
-		panicHandler   PanicHandler
-		parentLogger   *slog.Logger
-		healthZ        HealthZHandler
-		readyZ         ReadyZHandler
-		timeouts       *Timeouts
-		headersOpts    *HeadersOpts
-		tls            cert.TLSConfigGetter
-		http2          *HTTP2Opts
-		protocols      *http.Protocols
-		noAccessLogs   bool
+		errorWriter      middleware.ErrorWriter
+		handler          http.Handler
+		userIDConsumer   middleware.UserIDConsumer
+		requestIDLen     int
+		panicHandler     PanicHandler
+		parentLogger     *slog.Logger
+		healthZ          HealthZHandler
+		readyZ           ReadyZHandler
+		timeouts         *Timeouts
+		headersOpts      *HeadersOpts
+		tls              cert.TLSConfigGetter
+		http2            *HTTP2Opts
+		protocols        *http.Protocols
+		noAccessLogs     bool
+		healthPathPrefix string
 	}
 
 	// ServerOpt mutates [ServerOpts] when configuring a server.
@@ -72,18 +73,19 @@ func newServerOpts() *ServerOpts {
 	p.SetUnencryptedHTTP2(false)
 
 	return &ServerOpts{
-		errorWriter:    middleware.TextErrorWriter,
-		handler:        nil,
-		userIDConsumer: nil,
-		requestIDLen:   16,
-		panicHandler:   nil,
-		parentLogger:   nil,
-		timeouts:       NewTimeouts(),
-		headersOpts:    NewHeadersOpts(),
-		tls:            cert.NewDirectTLSConfigGetter(nil),
-		http2:          nil,
-		protocols:      p,
-		noAccessLogs:   false,
+		errorWriter:      middleware.TextErrorWriter,
+		handler:          nil,
+		userIDConsumer:   nil,
+		requestIDLen:     16,
+		panicHandler:     nil,
+		parentLogger:     nil,
+		timeouts:         NewTimeouts(),
+		headersOpts:      NewHeadersOpts(),
+		tls:              cert.NewDirectTLSConfigGetter(nil),
+		http2:            nil,
+		protocols:        p,
+		noAccessLogs:     false,
+		healthPathPrefix: "",
 	}
 }
 
@@ -153,6 +155,13 @@ func WithHealthZHandler(h HealthZHandler) ServerOpt {
 func WithReadyZHandler(h ReadyZHandler) ServerOpt {
 	return func(so *ServerOpts) {
 		so.readyZ = h
+	}
+}
+
+// WithHealthReadyZPathPrefix sets an optional URL path prefix prepended to [HealthZPath] and [ReadyZPath].
+func WithHealthReadyZPathPrefix(prefix string) ServerOpt {
+	return func(so *ServerOpts) {
+		so.healthPathPrefix = prefix
 	}
 }
 

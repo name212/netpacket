@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"time"
 
+	l7url "github.com/name212/netpacket/l7/url"
 	"github.com/name212/netpacket/l7/http/client/pool"
 	"github.com/name212/netpacket/utils/value"
 )
@@ -194,7 +195,7 @@ func NewClientForURL(u *url.URL, opts ...ClientOpt) (*Client, error) {
 
 	passOpts := opts
 
-	if u.Scheme == schemeHTTPS {
+	if u.Scheme == l7url.SchemeHTTPS {
 		passOpts = append(passOpts, WithClientHTTPS())
 	}
 
