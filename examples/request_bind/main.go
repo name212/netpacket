@@ -21,6 +21,7 @@ var path = "/status"
 func main() {
 	urlPtr := flag.String("url", "", "request over url")
 	socketPtr := flag.String("unix", "", "request over unix-socket")
+	socketPathPtr := flag.String("unix-path", path, "request path over unix-socket")
 
 	flag.Parse()
 
@@ -28,7 +29,8 @@ func main() {
 	u := *urlPtr
 
 	if socket != "" {
-		doWithUnixSocket("/tmp/test.sock")
+		path = *socketPathPtr
+		doWithUnixSocket(socket)
 		return
 	}
 
