@@ -51,11 +51,12 @@ func main() {
 
 	// 4. Verify that the interface no longer exists in the system
 	_, err = host.FindNetInterfaceByName(ctx, created.Name)
-	if errors.Is(err, host.ErrNotFound) {
+	switch {
+	case errors.Is(err, host.ErrNotFound):
 		fmt.Printf("Verified: interface %s has been removed\n", created.Name)
-	} else if err != nil {
+	case err != nil:
 		log.Fatal(err)
-	} else {
+	default:
 		log.Fatalf("Unexpected: interface %s still exists", created.Name)
 	}
 }
