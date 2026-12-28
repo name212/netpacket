@@ -25,7 +25,7 @@ func (c *Client) boundLocalIP() (string, string) {
 	return c.overIP.ip, c.overIP.zone
 }
 
-func (c *Client) resolveTargetLocalIP(ctx context.Context, requestOpts *RequestOpts) (ip string, zone string, ifaceName string, bindHard bool, needReplace bool, err error) {
+func (c *Client) resolveTargetLocalIP(ctx context.Context, requestOpts *RequestOpts) (string, string, string, bool, bool, error) {
 	effectiveOverIP := requestOpts.overIP
 	if effectiveOverIP == nil {
 		effectiveOverIP = c.overIP
