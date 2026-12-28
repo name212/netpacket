@@ -39,7 +39,7 @@ type ClientOpts struct {
 	autoCloseResponseBody bool
 	logBodyErr            slog.Level
 	logBodyLimit          int64
-	retrier               *Retrier
+	retrierFactory        func() *Retrier
 	insecure              bool
 	overIP                *overIPOpt
 }
@@ -58,7 +58,7 @@ func newClientOpts() *ClientOpts {
 		autoCloseResponseBody: true,
 		logBodyErr:            slog.LevelDebug,
 		logBodyLimit:          DefaultLogBodyLimit,
-		retrier:               nil,
+		retrierFactory:        nil,
 		insecure:              false,
 		overIP:                nil,
 	}
@@ -172,22 +172,31 @@ func WithClientNoLogResponseBodyWhenError() ClientOpt {
 
 // WithClientRetryAttempts enables automatic retries up to attempts times with fixed sleep delay.
 func WithClientRetryAttempts(attempts int, sleep time.Duration, retryStatusCodes ...int) ClientOpt {
+	f := newAttemptsRetryFunc(attempts, sleep, LogFuncErr, retryStatusCodes...)
 	return func(o *ClientOpts) {
-		o.retrier = NewAttemptsRetries(attempts, sleep, LogFuncErr, retryStatusCodes...)
+		if f == nil {
+			o.retrierFactory = nil
+			return
+		}
+		o.retrierFactory = func() *Retrier {
+			return NewRetrier(f)
+		}
 	}
 }
 
 // WithClientRetryAttemptsDefaultSleep enables automatic retries using [RetryDefaultSleep] between attempts.
 func WithClientRetryAttemptsDefaultSleep(attempts int, retryStatusCodes ...int) ClientOpt {
-	return func(o *ClientOpts) {
-		o.retrier = NewAttemptsRetries(attempts, RetryDefaultSleep, LogFuncErr, retryStatusCodes...)
-	}
+	return WithClientRetryAttempts(attempts, RetryDefaultSleep, retryStatusCodes...)
 }
 
 // WithClientRetrier attaches a custom [Retrier] to the client.
 func WithClientRetrier(r *Retrier) ClientOpt {
 	return func(o *ClientOpts) {
-		o.retrier = r
+		if r == nil {
+			o.retrierFactory = nil
+			return
+		}
+		o.retrierFactory = r.clone
 	}
 }
 

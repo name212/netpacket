@@ -21,6 +21,7 @@ type RequestOpts struct {
 	body                  io.ReadCloser
 	responseHeadersDest   Headers
 	responseHeadersFilter responseHeadersFilter
+	retrier               *Retrier
 }
 
 // RequestOpt mutates [RequestOpts] for a single HTTP request.
@@ -267,4 +268,10 @@ func clientsOptsToRequest(opts []ClientOpt) []RequestOpt {
 	}
 
 	return res
+}
+
+func (o *RequestOpts) stopRetrier() {
+	if o != nil && o.retrier != nil {
+		o.retrier.stopTimer()
+	}
 }
