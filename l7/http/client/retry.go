@@ -169,7 +169,7 @@ func newAttemptsRetryFunc(attempts int, sleep time.Duration, logConsumer LogFunc
 		}
 
 		if attempt > attempts {
-			return 0, fmt.Errorf("%w: %w %d last error %w", ErrRetryStop, ErrRetryAttemptsExceeded, attempts + 1, lastErr)
+			return 0, fmt.Errorf("%w: %w %d last error %w", ErrRetryStop, ErrRetryAttemptsExceeded, attempts+1, lastErr)
 		}
 
 		if err == nil && statusCode > 0 {

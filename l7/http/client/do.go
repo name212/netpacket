@@ -168,10 +168,10 @@ func (c *Client) getRequest(method, rURL string, requestOpts *RequestOpts) (*htt
 }
 
 func (c *Client) do(parent context.Context, method, path string, opts []RequestOpt) (*ResponseBody, error) {
-	if parent == nil { 
-		parent = context.Background() 
+	if parent == nil {
+		parent = context.Background()
 	}
-	
+
 	requestOpts, urlStr, err := c.prepareRequestOpts(method, path, opts)
 	if err != nil {
 		return nil, err
