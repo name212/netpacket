@@ -6,7 +6,7 @@ package tun
 import (
 	"net/netip"
 
-	"github.com/name212/netpacket/host"
+	"github.com/name212/netpacket/host/iface"
 )
 
 // CreatedTunNetInterface describes a created or verified TUN/TAP network interface.
@@ -20,5 +20,5 @@ type CreatedTunNetInterface struct {
 	// BindPrefix is the primary local IP address and prefix assigned to the interface.
 	BindPrefix netip.Prefix
 	// Interface holds the refreshed OS network interface details, if lookup succeeded.
-	Interface *host.NetInterface
+	Interface *iface.NetInterface
 }

@@ -62,6 +62,7 @@ type routeProvider interface {
 	add(ctx context.Context, r Route, replace bool) error
 	del(ctx context.Context, r Route) error
 	exists(ctx context.Context, r Route) (bool, error)
+	defaultIfIndex(ctx context.Context, isV6 bool, isIfaceUp func(ifIndex int) bool) (int, error)
 }
 
 // AddRoute inserts r into the system routing table, failing if an identical route already exists.
@@ -139,6 +140,23 @@ func HasRoute(ctx context.Context, r Route) (bool, error) {
 	}
 
 	return p.exists(ctx, r)
+}
+
+// DefaultRouteIfIndex returns the active output interface index (ifIndex) for the IPv4 or IPv6 default route.
+// The isIfaceUp predicate filters candidate output interfaces; if nil, any positive interface index is accepted.
+// It returns 0 if no active default route exists.
+func DefaultRouteIfIndex(ctx context.Context, isV6 bool, isIfaceUp func(ifIndex int) bool) (int, error) {
+	ctx = normalizeCtx(ctx)
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+
+	p, err := newOSRouteProvider()
+	if err != nil {
+		return 0, err
+	}
+
+	return p.defaultIfIndex(ctx, isV6, isIfaceUp)
 }
 
 func normalizeCtx(ctx context.Context) context.Context {

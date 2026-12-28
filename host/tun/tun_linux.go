@@ -17,6 +17,7 @@ import (
 	"unsafe"
 
 	"github.com/name212/netpacket/host"
+	"github.com/name212/netpacket/host/iface"
 	"github.com/name212/netpacket/host/internal/netlink"
 	"github.com/name212/netpacket/host/route"
 )
@@ -96,7 +97,7 @@ func (p *linuxTunProvider) create(ctx context.Context, opts *normalizedTunOpts, 
 func (p *linuxTunProvider) handleExisting(
 	ctx context.Context,
 	opts *normalizedTunOpts,
-	existing *host.NetInterface,
+	existing *iface.NetInterface,
 	tunIdx int,
 	allowUpdate bool,
 ) (*CreatedTunNetInterface, error) {
@@ -500,7 +501,7 @@ func modifyInterfaceAddr(ctx context.Context, nl *netlink.Socket, ifIdx int, pre
 	return err
 }
 
-func collectInterfacePrefixes(iface *host.NetInterface) []netip.Prefix {
+func collectInterfacePrefixes(iface *iface.NetInterface) []netip.Prefix {
 	if iface == nil {
 		return nil
 	}
@@ -516,7 +517,7 @@ func collectInterfacePrefixes(iface *host.NetInterface) []netip.Prefix {
 	return out
 }
 
-func compareInterfaceWithOpts(ctx context.Context, existing *host.NetInterface, opts *normalizedTunOpts) []string {
+func compareInterfaceWithOpts(ctx context.Context, existing *iface.NetInterface, opts *normalizedTunOpts) []string {
 	var diffs []string
 	if opts.mtu > 0 && existing.MTU != opts.mtu {
 		diffs = append(diffs, fmt.Sprintf("mtu mismatch: got %d, want %d", existing.MTU, opts.mtu))

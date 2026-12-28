@@ -6,18 +6,20 @@ package host
 import (
 	"context"
 	"fmt"
+
+	"github.com/name212/netpacket/host/iface"
 )
 
 type provider interface {
-	interfaces(ctx context.Context) ([]*NetInterface, error)
+	interfaces(ctx context.Context) ([]*iface.NetInterface, error)
 }
 
 type interfaceByNameProvider interface {
-	interfaceByName(ctx context.Context, name string) (*NetInterface, error)
+	interfaceByName(ctx context.Context, name string) (*iface.NetInterface, error)
 }
 
 // NetInterfaces discovers and returns all network interfaces present in the system.
-func NetInterfaces(ctx context.Context) ([]*NetInterface, error) {
+func NetInterfaces(ctx context.Context) ([]*iface.NetInterface, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -37,7 +39,7 @@ func NetInterfaces(ctx context.Context) ([]*NetInterface, error) {
 // FindNetInterfaceByName returns the network interface matching name (primary name or alias).
 // It uses a fast OS-specific lookup when supported, falling back to full interface enumeration.
 // It returns an error wrapping [ErrNotFound] if no matching interface exists.
-func FindNetInterfaceByName(ctx context.Context, name string) (*NetInterface, error) {
+func FindNetInterfaceByName(ctx context.Context, name string) (*iface.NetInterface, error) {
 	if name == "" {
 		return nil, fmt.Errorf("interface name is empty: %w", ErrNotFound)
 	}
@@ -78,13 +80,13 @@ func FindNetInterfaceByName(ctx context.Context, name string) (*NetInterface, er
 
 // NetInterfaceMap returns all system network interfaces keyed by [NetInterface.Name],
 // along with the name of the default interface (preferring IPv4 default over IPv6 default).
-func NetInterfaceMap(ctx context.Context) (map[string]*NetInterface, string, error) {
+func NetInterfaceMap(ctx context.Context) (map[string]*iface.NetInterface, string, error) {
 	ifaces, err := NetInterfaces(ctx)
 	if err != nil {
 		return nil, "", err
 	}
 
-	res := make(map[string]*NetInterface, len(ifaces))
+	res := make(map[string]*iface.NetInterface, len(ifaces))
 	for _, iface := range ifaces {
 		if iface == nil {
 			continue
@@ -104,7 +106,7 @@ func NetInterfaceMap(ctx context.Context) (map[string]*NetInterface, string, err
 // DefaultNetInterface returns the primary network interface carrying the system default route,
 // preferring the active IPv4 default interface over IPv6 when both exist on separate devices.
 // It returns an error wrapping [ErrNotFound] if no default interface exists.
-func DefaultNetInterface(ctx context.Context) (*NetInterface, error) {
+func DefaultNetInterface(ctx context.Context) (*iface.NetInterface, error) {
 	ifaces, err := NetInterfaces(ctx)
 	if err != nil {
 		return nil, err
@@ -119,7 +121,7 @@ func DefaultNetInterface(ctx context.Context) (*NetInterface, error) {
 
 // LoopbackNetNetInterface returns the first loopback network interface in the system.
 // It returns an error wrapping [ErrNotFound] if no loopback interface exists.
-func LoopbackNetNetInterface(ctx context.Context) (*NetInterface, error) {
+func LoopbackNetNetInterface(ctx context.Context) (*iface.NetInterface, error) {
 	ifaces, err := NetInterfaces(ctx)
 	if err != nil {
 		return nil, err
@@ -134,8 +136,8 @@ func LoopbackNetNetInterface(ctx context.Context) (*NetInterface, error) {
 	return nil, fmt.Errorf("loopback %w", ErrNotFound)
 }
 
-func selectDefaultInterface(ifaces []*NetInterface) *NetInterface {
-	var fallbackV6, fallbackAny *NetInterface
+func selectDefaultInterface(ifaces []*iface.NetInterface) *iface.NetInterface {
+	var fallbackV6, fallbackAny *iface.NetInterface
 
 	for _, iface := range ifaces {
 		if iface == nil {

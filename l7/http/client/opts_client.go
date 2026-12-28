@@ -10,7 +10,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/name212/netpacket/host"
+	"github.com/name212/netpacket/host/iface"
 	"github.com/name212/netpacket/l7/http/server/middleware"
 	l7url "github.com/name212/netpacket/l7/url"
 )
@@ -246,7 +246,7 @@ func WithClientOverInterfaceName(ifaceName string, bindHard ...bool) ClientOpt {
 
 // WithClientOverInterface resolves the local IP from iface's name before each request.
 // If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
-func WithClientOverInterface(iface *host.NetInterface, bindHard ...bool) ClientOpt {
+func WithClientOverInterface(iface *iface.NetInterface, bindHard ...bool) ClientOpt {
 	return func(o *ClientOpts) {
 		if iface == nil || iface.Name == "" {
 			return

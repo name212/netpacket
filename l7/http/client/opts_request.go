@@ -9,7 +9,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/name212/netpacket/host"
+	"github.com/name212/netpacket/host/iface"
 )
 
 type responseHeadersFilter func(k string) bool
@@ -229,7 +229,7 @@ func WithOverInterfaceName(ifaceName string, bindHard ...bool) RequestOpt {
 
 // WithOverInterface resolves the local IP from iface's name for this request.
 // If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
-func WithOverInterface(iface *host.NetInterface, bindHard ...bool) RequestOpt {
+func WithOverInterface(iface *iface.NetInterface, bindHard ...bool) RequestOpt {
 	opt := WithClientOverInterface(iface, bindHard...)
 	return func(o *RequestOpts) {
 		opt(o.ClientOpts)
