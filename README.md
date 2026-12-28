@@ -1,33 +1,37 @@
 # netpacket
 
-Zero-dependency Go library (`stdlib` only) providing low-level network packet parsing (L3/L4), IP range CIDR summarization, Linux network devices (interfaces) discovery, and a batteries-included Layer 7 HTTP server, client, and healthcheck toolkit.
+Zero-dependency Go library (`stdlib` only) providing low-level network packet parsing (L3/L4), IP range CIDR summarization, Linux network device/route/TUN management, and a batteries-included Layer 7 HTTP server, client, and healthcheck toolkit.
 
 ## Features
 
 - **Zero external runtime dependencies**: Built strictly on the Go standard library (Go 1.27+).
 - **Zero-copy L3/L4 packet decoding**: Parses IPv4 headers, IPv4 options, and UDP datagrams using subslices over the input buffer without unnecessary allocations.
 - **IPv4 / IPv6 CIDR range summarization**: Splits arbitrary inclusive IP address ranges into minimal CIDR prefixes via `iter.Seq[netip.Prefix]`.
-- **Native network devices (interfaces) & route inspection**: Discovers system network interfaces, operational states, aliases, MTU, IPv4/IPv6 prefixes, and active default gateway interfaces directly via Linux `NETLINK_ROUTE` sockets without external binaries or elevated privileges.
-- **Production-ready HTTP/HTTPS/HTTP2 server**: Supports TCP and UNIX domain sockets, hot-reloading TLS certificates, built-in `/_healthz` and `/_readyz` probes, panic recovery, structured `slog` request logging, and graceful multi-server orchestration.
-- **Resilient HTTP client**: Pooled `http.Client` instances over TCP or UNIX sockets with configurable retries, status validation, bounded error body logging, and generic `ReadAs[T]` response decoding.
+- **Native network devices, routing & TUN/TAP lifecycle**: Discovers system network interfaces, manages IPv4/IPv6 routes (`RTM_NEWROUTE` / `RTM_DELROUTE`), and creates, updates, or destroys persistent Linux TUN/TAP devices (`TUNSETIFF` / `TUNSETPERSIST`) via native syscalls without external binaries.
+- **Production-ready HTTP/HTTPS/HTTP2 server**: Supports TCP and UNIX domain sockets, hot-reloading TLS certificates, built-in `/_healthz` and `/_readyz` probes (with optional path prefix), panic recovery, structured `slog` request logging, and graceful multi-server orchestration.
+- **Resilient HTTP client**: Pooled `http.Client` instances over TCP or UNIX sockets with per-client or per-request source IP / network interface binding (`LocalAddr` and `SO_BINDTODEVICE`), configurable retries, status validation, bounded error body logging, and generic `ReadAs[T]` response decoding.
 - **CLI & ENV configuration**: Declarative flag and environment variable binding with prefix support and `scratch`-friendly container healthcheck subcommands (`_health`, `_ready`).
 
 ## Installation
 
 ```bash
-go get https://github.com
+go get github.com/name212/netpacket
 ```
 
 ## Package Overview
 
 | Package | Description |
 | :--- | :--- |
-| `https://github.com` | Core `Header`, `Packet`, `Kinder` interfaces, `Kind` identifiers, and sentinel error wrappers. |
-| `host` | Discovers Linux network interfaces, states, aliases, IPv4/IPv6 prefixes, routing reachability, and active default gateways via `NETLINK_ROUTE` syscalls. |
+| `github.com/name212/netpacket` | Core `Header`, `Packet`, `Kinder` interfaces, `Kind` identifiers, and sentinel error wrappers. |
+| `host` | Discovers Linux network interfaces, states, aliases, IPv4/IPv6 prefixes, and active default gateways via `NETLINK_ROUTE` syscalls. |
+| `host/iface` | Defines `NetInterface` descriptors, `NetInterfaceState` enums, and address/routing reachability helpers. |
+| `host/route` | Inspects, adds, replaces, and deletes IPv4/IPv6 routing table entries via `NETLINK_ROUTE`. |
+| `host/tun` | Creates, updates, inspects, and destroys persistent Linux TUN/TAP interfaces with upstream IP allocation and routing setup. |
 | `net/ip` | Summarizes inclusive IPv4/IPv6 address ranges into minimal `netip.Prefix` CIDR blocks. |
 | `net/ip/v4` | Decodes IPv4 headers, control flags, IP options, and extracts embedded TCP/UDP transport packets. |
 | `transport/udp` | Decodes 8-byte UDP headers and datagram payloads. |
 | `transport/tcp` | Placeholder types and interfaces for TCP packet parsing (WIP). |
+| `l7/url` | URL validation, full path extraction, and idempotent path prefix/suffix manipulation helpers. |
 | `l7/params/unix` | Detects and extracts filesystem paths from `unix:/path` bind strings. |
 | `l7/params/bind` | Parses and validates `host:port` and `unix:/path` bind addresses (with octal socket permissions) from CLI flags and ENV. |
 | `l7/http/content` | MIME media type constants and helpers for `Content-Type` and `Content-Length` headers. |
@@ -39,7 +43,7 @@ go get https://github.com
 | `l7/http/server/middleware` | Request context propagation for client IP, user ID, correlation request ID, logger, and error writer. |
 | `l7/http/server/mux` | `http.ServeMux` wrapper routing unmatched paths through the server's structured 404 handler. |
 | `l7/http/server/response` | Structured HTTP response writers (`OK`, `Created`, `Redirect`, `Head`, `Error`, `NotFound`, `Panic`). |
-| `l7/http/client` | Pooled HTTP/HTTPS client supporting TCP/UNIX sockets, retries, status checks, and `ReadAs[T]`. |
+| `l7/http/client` | Pooled HTTP/HTTPS client supporting TCP/UNIX sockets, source IP/interface binding, retries, status checks, and `ReadAs[T]`. |
 | `l7/http/client/pool` | Generic type-safe wrapper over `sync.Pool`. |
 | `utils/params` | Declarative CLI flag (`flag.FlagSet`) and environment variable parameter resolver. |
 | `utils/strings` | Tab indentation, formatted line helpers, hex byte dumping, and alphanumeric random strings. |
@@ -240,10 +244,9 @@ func main() {
 			i.Name, i.IsUp(), i.V4Addr, i.V6Addr, i.IsDefaultV4, i.IsDefaultV6, i.MTU)
 	}
 }
-
 ```
 
-### 6. Making HTTP Requests over interfaces
+### 6. Making HTTP Requests over Specific Interfaces or Source IPs
 
 ```go
 package main
@@ -386,7 +389,6 @@ func doRequestExample(msg string, opts ...client.RequestOpt) {
 }
 
 func doRequest(msg string, cl *client.Client, opts ...client.RequestOpt) {
-
 	log.Printf("--- %s ---", msg)
 	defer log.Print("---")
 
@@ -416,14 +418,88 @@ func outBody(body *client.ResponseBody, err error) {
 
 	log.Printf("%s", bStr)
 }
-
 ```
 
-#### Permissions & Linux Capabilities (`host`)
+### 7. Creating, Inspecting, and Destroying a Linux TUN Interface
 
-- **No elevated privileges required**: Querying links (`RTM_GETLINK`), addresses (`RTM_GETADDR`), and routing tables (`RTM_GETROUTE`) over `AF_NETLINK` (`NETLINK_ROUTE`) is a read-only kernel operation allowed for unprivileged users.
-- **Container compatibility**: Works out of the box under `cap_drop: ALL`, non-root users, and `read_only: true` root filesystems without `CAP_NET_ADMIN` or `CAP_NET_RAW` (provided the container seccomp profile permits `socket(AF_NETLINK, ...)`).
-- **OS support**: Currently implemented for Linux (`GOOS=linux`); other operating systems return an error wrapping `host.ErrOSNotImplemented`.
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/netip"
+
+	"github.com/name212/netpacket/host"
+	"github.com/name212/netpacket/host/route"
+	"github.com/name212/netpacket/host/tun"
+)
+
+func main() {
+	ctx := context.Background()
+
+	// Upstream tunnel parameters (for example, received from a control-plane API)
+	upstreamAddr := netip.MustParseAddr("10.0.1.1")
+	upstreamNet := netip.MustParsePrefix("10.0.1.1/24")
+
+	opts := tun.NewTunOpts(
+		// Local IP (10.0.1.2/24) is allocated automatically from upstreamNet
+		tun.WithUpstream(upstreamAddr, upstreamNet),
+		tun.WithMTU(1420),
+		tun.WithRoutes(route.Route{
+			Dst: netip.MustParsePrefix("10.200.0.0/16"),
+			Gw:  upstreamAddr,
+		}),
+	)
+
+	// 1. Create (or idempotently verify) persistent TUN device (auto-allocates free tunN index)
+	created, err := tun.CreateTunNetInterface(ctx, opts)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// 2. Inspect created interface characteristics (TunIndex can be passed directly to `ssh -w <TunIndex>:...`)
+	fmt.Printf("Created TUN: name=%s, index=%d, dev=%s, bind=%s\n",
+		created.Name, created.TunIndex, created.DevPath, created.BindPrefix)
+
+	if created.Interface != nil {
+		fmt.Printf("Interface details: state=%s, mtu=%d, v4=%s\n",
+			created.Interface.State, created.Interface.MTU, created.Interface.V4Addr)
+	}
+
+	// 3. Destroy the TUN interface by its numeric index
+	if err := tun.DestroyTunNetInterfaceByIndex(ctx, created.TunIndex); err != nil {
+		log.Fatal(err)
+	}
+
+	// 4. Verify that the interface no longer exists in the system
+	_, err = host.FindNetInterfaceByName(ctx, created.Name)
+	if errors.Is(err, host.ErrNotFound) {
+		fmt.Printf("Verified: interface %s has been removed\n", created.Name)
+	} else if err != nil {
+		log.Fatal(err)
+	} else {
+		log.Fatalf("Unexpected: interface %s still exists", created.Name)
+	}
+}
+```
+
+## Permissions & Linux Capabilities
+
+- **`host` (read-only interface & route inspection)**:
+  - **No elevated privileges required**: Querying links (`RTM_GETLINK`), addresses (`RTM_GETADDR`), and routing tables (`RTM_GETROUTE`) over `AF_NETLINK` (`NETLINK_ROUTE`) is a read-only kernel operation allowed for unprivileged users.
+  - **Container compatibility**: Works out of the box under `cap_drop: ALL`, non-root users, and `read_only: true` root filesystems without `CAP_NET_ADMIN` or `CAP_NET_RAW` (provided the container seccomp profile permits `socket(AF_NETLINK, ...)`).
+- **`host/route` (routing table mutations)**:
+  - Requires **`CAP_NET_ADMIN`** (or `root`) to add, replace, or delete kernel routes (`RTM_NEWROUTE` / `RTM_DELROUTE`).
+- **`host/tun` (TUN/TAP device lifecycle)**:
+  - Requires **`CAP_NET_ADMIN`** (or `root`) and read/write access to `/dev/net/tun`.
+  - In containers without pre-mounted `/dev/net/tun`, enabling `tun.WithCreateDevNode(true)` additionally requires **`CAP_MKNOD`** and device cgroup permission `c 10:200 rwm`; enabling `tun.WithChownDevNode(true)` with `WithOwnerUID` / `WithGroupGID` requires **`CAP_CHOWN`**.
+- **`l7/http/client` (`bindHard` / `SO_BINDTODEVICE`)**:
+  - Soft source IP binding (`LocalAddr`) requires no special privileges.
+  - Hard device binding (`bindHard = true` in `WithClientOverInterfaceName` / `WithOverInterfaceName`) uses `SO_BINDTODEVICE` and requires **`CAP_NET_RAW`** (or `root`, or `CAP_NET_BIND_SERVICE` within the same network namespace on Linux 5.7+).
+- **OS support**: `host`, `host/route`, `host/tun`, and `SO_BINDTODEVICE` are implemented for Linux (`GOOS=linux`); unsupported operating systems return an error wrapping the respective package's `ErrOSNotImplemented` sentinel error.
 
 ## Development
 
