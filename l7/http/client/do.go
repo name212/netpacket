@@ -25,31 +25,29 @@ func (c *Client) boundLocalIP() (string, string) {
 	return c.overIP.ip, c.overIP.zone
 }
 
-func (c *Client) resolveTargetLocalIP(ctx context.Context, requestOpts *RequestOpts) (string, string, bool, error) {
+func (c *Client) resolveTargetLocalIP(ctx context.Context, requestOpts *RequestOpts) (ip string, zone string, ifaceName string, bindHard bool, needReplace bool, err error) {
 	effectiveOverIP := requestOpts.overIP
-	
 	if effectiveOverIP == nil {
 		effectiveOverIP = c.overIP
 	}
-	
+
 	if c.addr.IsUnix() || effectiveOverIP == nil {
-		return "", "", false, nil
+		return "", "", "", false, false, nil
 	}
 
 	baseIP, baseZone := c.boundLocalIP()
 
-	if requestOpts.overIP.ifaceName != "" {
-		iface, err := host.FindNetInterfaceByName(ctx, requestOpts.overIP.ifaceName)
+	if effectiveOverIP.ifaceName != "" {
+		iface, err := host.FindNetInterfaceByName(ctx, effectiveOverIP.ifaceName)
 		if err != nil {
-			return "", "", false, fmt.Errorf("find interface '%s': %w", requestOpts.overIP.ifaceName, err)
+			return "", "", "", false, false, fmt.Errorf("find interface '%s': %w", effectiveOverIP.ifaceName, err)
 		}
 
 		if !iface.IsUp() {
-			return "", "", false, fmt.Errorf("interface '%s' is not up (state: %s)", iface.Name, iface.State)
+			return "", "", "", false, false, fmt.Errorf("interface '%s' is not up (state: %s)", iface.Name, iface.State)
 		}
 
-		var chosenIP string
-		var chosenZone string
+		var chosenIP, chosenZone string
 
 		switch {
 		case iface.V4Addr.IsValid():
@@ -61,32 +59,34 @@ func (c *Client) resolveTargetLocalIP(ctx context.Context, requestOpts *RequestO
 				chosenZone = iface.Name
 			}
 		default:
-			return "", "", false, fmt.Errorf("interface '%s' has no valid IPv4 or IPv6 address", iface.Name)
+			return "", "", "", false, false, fmt.Errorf("interface '%s' has no valid IPv4 or IPv6 address", iface.Name)
 		}
 
-		if chosenIP == baseIP && chosenZone == baseZone {
-			return "", "", false, nil
+		// if bindHard == true, base transport in NewClient always without Control, so replace anyway
+		if chosenIP == baseIP && chosenZone == baseZone && !effectiveOverIP.bindHard {
+			return "", "", "", false, false, nil
 		}
 
-		return chosenIP, chosenZone, true, nil
+		// pass iface.Name (for case if find by altname-alias, for SO_BINDTODEVICE needs real name)
+		return chosenIP, chosenZone, iface.Name, effectiveOverIP.bindHard, true, nil
 	}
 
-	if requestOpts.overIP.ip != "" {
-		if requestOpts.overIP.ip == baseIP && requestOpts.overIP.zone == baseZone {
-			return "", "", false, nil
+	if effectiveOverIP.ip != "" {
+		if effectiveOverIP.ip == baseIP && effectiveOverIP.zone == baseZone {
+			return "", "", "", false, false, nil
 		}
 
-		return requestOpts.overIP.ip, requestOpts.overIP.zone, true, nil
+		return effectiveOverIP.ip, effectiveOverIP.zone, "", false, true, nil
 	}
 
-	return "", "", false, nil
+	return "", "", "", false, false, nil
 }
 
 func (c *Client) prepareClient(ctx context.Context, cl *http.Client, requestOpts *RequestOpts) (*http.Client, error) {
 	needInsecure := requestOpts.isHTTPS() && requestOpts.insecure &&
 		(c.transport.TLSClientConfig == nil || !c.transport.TLSClientConfig.InsecureSkipVerify)
 
-	targetIP, targetZone, needLocalIP, err := c.resolveTargetLocalIP(ctx, requestOpts)
+	targetIP, targetZone, targetIface, bindHard, needLocalIP, err := c.resolveTargetLocalIP(ctx, requestOpts)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func (c *Client) prepareClient(ctx context.Context, cl *http.Client, requestOpts
 	}
 
 	if needLocalIP {
-		newTransport.DialContext = buildDialContext(c.dialProtocol, c.dialHost, targetIP, targetZone)
+		newTransport.DialContext = buildDialContext(c.dialProtocol, c.dialHost, targetIP, targetZone, targetIface, bindHard)
 	}
 
 	clonedClient.Transport = newTransport

@@ -218,16 +218,18 @@ func WithOverIP(ip netip.Addr) (RequestOpt, error) {
 }
 
 // WithOverInterfaceName resolves the local IP from network interface ifaceName for this request.
-func WithOverInterfaceName(ifaceName string) RequestOpt {
-	opt := WithClientOverInterfaceName(ifaceName)
+// If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
+func WithOverInterfaceName(ifaceName string, bindHard ...bool) RequestOpt {
+	opt := WithClientOverInterfaceName(ifaceName, bindHard...)
 	return func(o *RequestOpts) {
 		opt(o.ClientOpts)
 	}
 }
 
 // WithOverInterface resolves the local IP from iface's name for this request.
-func WithOverInterface(iface *host.NetInterface) RequestOpt {
-	opt := WithClientOverInterface(iface)
+// If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
+func WithOverInterface(iface *host.NetInterface, bindHard ...bool) RequestOpt {
+	opt := WithClientOverInterface(iface, bindHard...)
 	return func(o *RequestOpts) {
 		opt(o.ClientOpts)
 	}

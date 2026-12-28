@@ -135,7 +135,14 @@ func NewClient(addr Addr, opts ...ClientOpt) (*Client, error) {
 	}
 
 	resultTransport := defaultTransport.Clone()
-	resultTransport.DialContext = buildDialContext(dialProtocol, dialHost, localIP, localZone)
+	resultTransport.DialContext = buildDialContext(
+		dialProtocol, 
+		dialHost, 
+		localIP, 
+		localZone,
+		clientOpts.overIP.getIfaceName(),
+		clientOpts.overIP.isBindHard(),
+	)
 	resultTransport.Proxy = http.ProxyFromEnvironment
 
 	if clientOpts.isHTTPS() && clientOpts.insecure {
@@ -194,19 +201,25 @@ func NewClientForURL(u *url.URL, opts ...ClientOpt) (*Client, error) {
 	return NewClient(addr, passOpts...)
 }
 
-func buildDialContext(dialProtocol, dialHost, localIP, localZone string) func(ctx context.Context, _, _ string) (net.Conn, error) {
+func buildDialContext(dialProtocol, dialHost, localIP, localZone, ifaceName string, bindHard bool) func(ctx context.Context, _, _ string) (net.Conn, error) {
 	dialer := &net.Dialer{
 		Timeout:   30 * time.Second,
 		KeepAlive: 30 * time.Second,
 	}
 
-	if dialProtocol != "unix" && localIP != "" {
-		if parsed := net.ParseIP(localIP); parsed != nil {
-			dialer.LocalAddr = &net.TCPAddr{
-				IP:   parsed,
-				Port: 0,
-				Zone: localZone,
+	if dialProtocol != "unix" {
+		if localIP != "" {
+			if parsed := net.ParseIP(localIP); parsed != nil {
+				dialer.LocalAddr = &net.TCPAddr{
+					IP:   parsed,
+					Port: 0,
+					Zone: localZone,
+				}
 			}
+		}
+
+		if bindHard && ifaceName != "" {
+			dialer.Control = bindToDeviceControl(ifaceName)
 		}
 	}
 

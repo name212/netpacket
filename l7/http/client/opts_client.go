@@ -206,7 +206,7 @@ func WithClientOverIPString(ip string) (ClientOpt, error) {
 	}
 
 	return func(o *ClientOpts) {
-		o.overIP = newOverIPtFromAddr(parsed)
+		o.overIP = newOverIPOptsFromAddr(parsed)
 	}, nil
 }
 
@@ -217,7 +217,7 @@ func WithClientOverIP(ip netip.Addr) (ClientOpt, error) {
 		return nil, fmt.Errorf("invalid over ip address")
 	}
 
-	overIP := newOverIPtFromAddr(ip)
+	overIP := newOverIPOptsFromAddr(ip)
 
 	return func(o *ClientOpts) {
 		o.overIP = overIP
@@ -226,30 +226,26 @@ func WithClientOverIP(ip netip.Addr) (ClientOpt, error) {
 
 // WithClientOverInterfaceName resolves the local IP from network interface ifaceName before each request.
 // If ifaceName is empty, it is a no-op.
-func WithClientOverInterfaceName(ifaceName string) ClientOpt {
+// If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
+func WithClientOverInterfaceName(ifaceName string, bindHard ...bool) ClientOpt {
 	return func(o *ClientOpts) {
 		if ifaceName == "" {
 			return
 		}
 
-		o.overIP = &overIPOpt{
-			ip:        "",
-			ifaceName: ifaceName,
-		}
+		o.overIP = newOverIPOptsFromName(ifaceName, bindHard)
 	}
 }
 
 // WithClientOverInterface resolves the local IP from iface's name before each request.
-func WithClientOverInterface(iface *host.NetInterface) ClientOpt {
+// If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
+func WithClientOverInterface(iface *host.NetInterface, bindHard ...bool) ClientOpt {
 	return func(o *ClientOpts) {
 		if iface == nil || iface.Name == "" {
 			return
 		}
 
-		o.overIP = &overIPOpt{
-			ip:        "",
-			ifaceName: iface.Name,
-		}
+		o.overIP = newOverIPOptsFromName(iface.Name, bindHard)
 	}
 }
 
@@ -325,9 +321,24 @@ type overIPOpt struct {
 	ip        string
 	ifaceName string
 	zone      string
+	bindHard  bool
 }
 
-func newOverIPtFromAddr(ip netip.Addr) *overIPOpt {
+func newOverIPOptsFromName(name string, bindHard []bool) *overIPOpt {
+	hard := false
+
+	if len(bindHard) > 0 {
+		hard = bindHard[0]
+	}
+
+	return &overIPOpt{
+		ip:        "",
+		ifaceName: name,
+		bindHard:  hard,
+	}
+}
+
+func newOverIPOptsFromAddr(ip netip.Addr) *overIPOpt {
 	unmapped := ip.Unmap()
 	ipStr := unmapped.String()
 	zone := unmapped.Zone()
@@ -336,5 +347,30 @@ func newOverIPtFromAddr(ip netip.Addr) *overIPOpt {
 		ip:        ipStr,
 		ifaceName: "",
 		zone:      zone,
+		bindHard:  false,
 	}
+}
+
+func (o *overIPOpt) isBindHard() bool {
+	if o == nil {
+		return false
+	}
+
+	return o.bindHard
+}
+
+func (o *overIPOpt) getIfaceName() string {
+	if o == nil {
+		return ""
+	}
+
+	return o.ifaceName
+}
+
+func (o *overIPOpt) getIP() string {
+	if o == nil {
+		return ""
+	}
+
+	return o.ip
 }
