@@ -13,8 +13,8 @@ import (
 	"net/url"
 	"time"
 
-	l7url "github.com/name212/netpacket/l7/url"
 	"github.com/name212/netpacket/l7/http/client/pool"
+	l7url "github.com/name212/netpacket/l7/url"
 	"github.com/name212/netpacket/utils/value"
 )
 

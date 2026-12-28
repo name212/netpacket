@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"strings"
 
-	l7url "github.com/name212/netpacket/l7/url"
 	"github.com/name212/netpacket/l7/params/unix"
+	l7url "github.com/name212/netpacket/l7/url"
 )
 
 var _ Addr = &URLAddr{}
