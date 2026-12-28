@@ -220,3 +220,83 @@ func detectNativeEndian() binary.ByteOrder {
 	}
 	return binary.BigEndian
 }
+
+func (s *netlinkSocket) getLinkByName(ctx context.Context, name string) (syscall.NetlinkMessage, error) {
+	if err := ctx.Err(); err != nil {
+		return syscall.NetlinkMessage{}, err
+	}
+
+	seq := nlSeq.Add(1)
+
+	nameBytes := append([]byte(name), 0)
+	attrLen := rtaHeaderLen + len(nameBytes)
+	alignedAttrLen := rtaAlignOf(attrLen)
+	totalLen := nlmsgHeaderLen + syscall.SizeofIfInfomsg + alignedAttrLen
+
+	buf := make([]byte, totalLen)
+	nativeEndian.PutUint32(buf[0:4], uint32(totalLen))
+	nativeEndian.PutUint16(buf[4:6], syscall.RTM_GETLINK)
+	nativeEndian.PutUint16(buf[6:8], syscall.NLM_F_REQUEST)
+	nativeEndian.PutUint32(buf[8:12], seq)
+	nativeEndian.PutUint32(buf[12:16], s.pid)
+
+	attrOffset := nlmsgHeaderLen + syscall.SizeofIfInfomsg
+	nativeEndian.PutUint16(buf[attrOffset:attrOffset+2], uint16(attrLen))
+	nativeEndian.PutUint16(buf[attrOffset+2:attrOffset+4], syscall.IFLA_IFNAME)
+	copy(buf[attrOffset+rtaHeaderLen:], nameBytes)
+
+	dest := &syscall.SockaddrNetlink{
+		Family: syscall.AF_NETLINK,
+	}
+
+	if err := syscall.Sendto(s.fd, buf, 0, dest); err != nil {
+		return syscall.NetlinkMessage{}, fmt.Errorf("netlink sendto RTM_GETLINK(%s): %w", name, err)
+	}
+
+	recvBuf := make([]byte, os.Getpagesize()*2)
+
+	for {
+		if err := ctx.Err(); err != nil {
+			return syscall.NetlinkMessage{}, err
+		}
+
+		n, from, err := syscall.Recvfrom(s.fd, recvBuf, 0)
+		if err != nil {
+			if err == syscall.EINTR {
+				continue
+			}
+			return syscall.NetlinkMessage{}, fmt.Errorf("netlink recvfrom RTM_GETLINK(%s): %w", name, err)
+		}
+
+		if nlFrom, ok := from.(*syscall.SockaddrNetlink); ok && nlFrom.Pid != 0 {
+			continue
+		}
+
+		msgs, err := syscall.ParseNetlinkMessage(recvBuf[:n])
+		if err != nil {
+			return syscall.NetlinkMessage{}, fmt.Errorf("parse netlink message RTM_GETLINK(%s): %w", name, err)
+		}
+
+		for _, m := range msgs {
+			if m.Header.Seq != seq {
+				continue
+			}
+
+			switch m.Header.Type {
+			case syscall.NLMSG_ERROR:
+				if len(m.Data) >= 4 {
+					errno := int32(nativeEndian.Uint32(m.Data[:4]))
+					if errno != 0 {
+						return syscall.NetlinkMessage{}, syscall.Errno(-errno)
+					}
+				}
+				return syscall.NetlinkMessage{}, ErrNotFound
+			case syscall.RTM_NEWLINK:
+				dataCopy := make([]byte, len(m.Data))
+				copy(dataCopy, m.Data)
+				m.Data = dataCopy
+				return m, nil
+			}
+		}
+	}
+}

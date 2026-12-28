@@ -12,6 +12,10 @@ type provider interface {
 	interfaces(ctx context.Context) ([]*NetInterface, error)
 }
 
+type interfaceByNameProvider interface {
+	interfaceByName(ctx context.Context, name string) (*NetInterface, error)
+}
+
 // NetInterfaces discovers and returns all network interfaces present in the system.
 func NetInterfaces(ctx context.Context) ([]*NetInterface, error) {
 	if ctx == nil {
@@ -28,6 +32,48 @@ func NetInterfaces(ctx context.Context) ([]*NetInterface, error) {
 	}
 
 	return p.interfaces(ctx)
+}
+
+// FindNetInterfaceByName returns the network interface matching name (primary name or alias).
+// It uses a fast OS-specific lookup when supported, falling back to full interface enumeration.
+// It returns an error wrapping [ErrNotFound] if no matching interface exists.
+func FindNetInterfaceByName(ctx context.Context, name string) (*NetInterface, error) {
+	if name == "" {
+		return nil, fmt.Errorf("interface name is empty: %w", ErrNotFound)
+	}
+
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	p, err := newOSProvider()
+	if err != nil {
+		return nil, err
+	}
+
+	if fast, ok := p.(interfaceByNameProvider); ok {
+		iface, err := fast.interfaceByName(ctx, name)
+		if err == nil && iface != nil {
+			return iface, nil
+		}
+	}
+
+	ifaces, err := p.interfaces(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, iface := range ifaces {
+		if iface != nil && iface.AsName(name) {
+			return iface, nil
+		}
+	}
+
+	return nil, fmt.Errorf("interface '%s': %w", name, ErrNotFound)
 }
 
 // NetInterfaceMap returns all system network interfaces keyed by [NetInterface.Name],

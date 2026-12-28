@@ -6,7 +6,10 @@ package client
 import (
 	"io"
 	"log/slog"
+	"net/netip"
 	"time"
+
+	"github.com/name212/netpacket/host"
 )
 
 type responseHeadersFilter func(k string) bool
@@ -73,7 +76,7 @@ func WithBody(b string) RequestOpt {
 			return
 		}
 
-		WithBodyBytes([]byte(b))
+		WithBodyBytes([]byte(b))(o)
 	}
 }
 
@@ -187,6 +190,48 @@ func WithRetryAttemptsDefaultSleep(attempts int, retryStatusCodes ...int) Reques
 func WithWithRetrier(r *Retrier) RequestOpt {
 	return func(o *RequestOpts) {
 		WithClientRetrier(r)(o.ClientOpts)
+	}
+}
+
+// WithOverIPString binds outgoing TCP connections for this request to the local IP address parsed from ip.
+func WithOverIPString(ip string) (RequestOpt, error) {
+	opt, err := WithClientOverIPString(ip)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(o *RequestOpts) {
+		opt(o.ClientOpts)
+	}, nil
+}
+
+// WithOverIP binds outgoing TCP connections for this request to the local IP address ip.
+func WithOverIP(ip netip.Addr) (RequestOpt, error) {
+	opt, err := WithClientOverIP(ip)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(o *RequestOpts) {
+		opt(o.ClientOpts)
+	}, nil
+}
+
+// WithOverInterfaceName resolves the local IP from network interface ifaceName for this request.
+// If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
+func WithOverInterfaceName(ifaceName string, bindHard ...bool) RequestOpt {
+	opt := WithClientOverInterfaceName(ifaceName, bindHard...)
+	return func(o *RequestOpts) {
+		opt(o.ClientOpts)
+	}
+}
+
+// WithOverInterface resolves the local IP from iface's name for this request.
+// If bindHard is true on linux use SO_BINDTODEVICE (needs root or CAP_NET_RAW capability)
+func WithOverInterface(iface *host.NetInterface, bindHard ...bool) RequestOpt {
+	opt := WithClientOverInterface(iface, bindHard...)
+	return func(o *RequestOpts) {
+		opt(o.ClientOpts)
 	}
 }
 
