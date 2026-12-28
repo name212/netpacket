@@ -366,11 +366,3 @@ func (o *overIPOpt) getIfaceName() string {
 
 	return o.ifaceName
 }
-
-func (o *overIPOpt) getIP() string {
-	if o == nil {
-		return ""
-	}
-
-	return o.ip
-}
