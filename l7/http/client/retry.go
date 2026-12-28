@@ -62,6 +62,17 @@ func NewRetrier(f RetryFunc) *Retrier {
 	}
 }
 
+func (r *Retrier) clone() *Retrier {
+	if r == nil {
+		return nil
+	}
+
+	return &Retrier{
+		f:      r.f,
+		logger: r.logger,
+	}
+}
+
 // WithLogger attaches a structured logger to r and returns r.
 func (r *Retrier) WithLogger(logger *slog.Logger) *Retrier {
 	if r != nil && logger != nil {
@@ -76,7 +87,12 @@ func (r *Retrier) makeRetry(ctx context.Context, err error, statusCode int) erro
 		return ErrRetryStop
 	}
 
-	r.attempt += 1
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		r.stopTimer()
+		return fmt.Errorf("%w: %w", ErrRetryStop, ctxErr)
+	}
+
+	r.attempt++
 
 	var errR error
 
@@ -110,9 +126,9 @@ func (r *Retrier) getTimer() *time.Timer {
 	if r.timer != nil {
 		r.timer.Reset(r.curSleep)
 		return r.timer
-	} else {
-		r.timer = time.NewTimer(r.curSleep)
 	}
+
+	r.timer = time.NewTimer(r.curSleep)
 
 	return r.timer
 }
@@ -126,12 +142,17 @@ func (r *Retrier) stopTimer() {
 
 // NewAttemptsRetries creates a [Retrier] that retries up to attempts times with fixed delay sleep on transport errors or matching retryStatusCodes.
 func NewAttemptsRetries(attempts int, sleep time.Duration, logConsumer LogFuncConsumer, retryStatusCodes ...int) *Retrier {
+	f := newAttemptsRetryFunc(attempts, sleep, logConsumer, retryStatusCodes...)
+	return NewRetrier(f)
+}
+
+func newAttemptsRetryFunc(attempts int, sleep time.Duration, logConsumer LogFuncConsumer, retryStatusCodes ...int) RetryFunc {
 	if attempts < 1 {
 		return nil
 	}
 
-	if sleep == 0 {
-		sleep = DefaultTimeoutSeconds
+	if sleep <= 0 {
+		sleep = DefaultTimeoutSeconds * time.Second
 	}
 
 	sleepStr := sleep.String()
@@ -141,30 +162,23 @@ func NewAttemptsRetries(attempts int, sleep time.Duration, logConsumer LogFuncCo
 		codes[c] = struct{}{}
 	}
 
-	var lastErr error
-
-	setLastErr := func(err error, code int) {
-		res := err
-		if err == nil {
-			res = fmt.Errorf("%w: %d", ErrInvalidStatusCode, code)
+	return func(err error, attempt int, _ time.Duration, statusCode int, logger *slog.Logger) (time.Duration, error) {
+		lastErr := err
+		if lastErr == nil {
+			lastErr = fmt.Errorf("%w: %d", ErrInvalidStatusCode, statusCode)
 		}
-		lastErr = res
-	}
 
-	f := func(err error, attempt int, _ time.Duration, statusCode int, logger *slog.Logger) (time.Duration, error) {
-		setLastErr(err, statusCode)
 		if attempt > attempts {
-			return 0, fmt.Errorf("%w: %w %d last error %w", ErrRetryStop, ErrRetryAttemptsExceeded, attempts, lastErr)
+			return 0, fmt.Errorf("%w: %w %d last error %w", ErrRetryStop, ErrRetryAttemptsExceeded, attempts+1, lastErr)
 		}
 
 		if err == nil && statusCode > 0 {
-			_, ok := codes[statusCode]
-			if !ok {
+			if _, ok := codes[statusCode]; !ok {
 				return 0, fmt.Errorf("%w: last error %w", ErrRetryStop, lastErr)
 			}
 		}
 
-		if logger != nil {
+		if logger != nil && logConsumer != nil {
 			lf := logConsumer(logger)
 			lastErrString := lastErr.Error()
 			lf(
@@ -179,6 +193,4 @@ func NewAttemptsRetries(attempts int, sleep time.Duration, logConsumer LogFuncCo
 
 		return sleep, nil
 	}
-
-	return NewRetrier(f)
 }

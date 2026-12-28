@@ -145,6 +145,10 @@ func (c *Client) prepareRequestOpts(method string, path string, opts []RequestOp
 		return nil, "", err
 	}
 
+	if requestOpts.retrierFactory != nil {
+		requestOpts.retrier = requestOpts.retrierFactory()
+	}
+
 	return requestOpts, urlStr, nil
 }
 
@@ -164,10 +168,16 @@ func (c *Client) getRequest(method, rURL string, requestOpts *RequestOpts) (*htt
 }
 
 func (c *Client) do(parent context.Context, method, path string, opts []RequestOpt) (*ResponseBody, error) {
+	if parent == nil {
+		parent = context.Background()
+	}
+
 	requestOpts, urlStr, err := c.prepareRequestOpts(method, path, opts)
 	if err != nil {
 		return nil, err
 	}
+
+	defer requestOpts.stopRetrier()
 
 	passedPath := path
 	if passedPath == "" {
@@ -205,7 +215,7 @@ func (c *Client) do(parent context.Context, method, path string, opts []RequestO
 			cancel()
 
 			var retryErr error
-			if requestOpts.retrier != nil {
+			if parent.Err() == nil && requestOpts.retrier != nil {
 				retryErr = requestOpts.retrier.makeRetry(parent, err, 0)
 				if retryErr == nil {
 					continue
@@ -234,7 +244,7 @@ func (c *Client) do(parent context.Context, method, path string, opts []RequestO
 
 		validStatus := requestOpts.statusChecker(statusCode)
 		if !validStatus {
-			if requestOpts.retrier != nil {
+			if parent.Err() == nil && requestOpts.retrier != nil {
 				retryErr = requestOpts.retrier.makeRetry(parent, err, statusCode)
 				if retryErr == nil {
 					_ = c.handleResponseErr(requestOpts, respBody, r)
