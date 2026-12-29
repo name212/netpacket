@@ -6,7 +6,7 @@ package udp
 import (
 	"strings"
 
-	"github.com/name212/netpacket"
+	"github.com/name212/netpacket/net/packet"
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
@@ -20,11 +20,11 @@ type Datagram struct {
 }
 
 // ParseDatagram parses the UDP header and extracts the payload subslice from data.
-// It returns an error wrapping [netpacket.ErrCannotParseHeader] if data is shorter than 8 bytes.
+// It returns an error wrapping [packet.ErrCannotParseHeader] if data is shorter than 8 bytes.
 func ParseDatagram(data []byte) (*Datagram, error) {
 	header, err := ParseHeader(data)
 	if err != nil {
-		return nil, netpacket.WrapCannotParseHeaderErr(err)
+		return nil, packet.WrapCannotParseHeaderErr(err)
 	}
 
 	return &Datagram{
@@ -50,7 +50,7 @@ func (d *Datagram) GetHeaderData() []byte {
 }
 
 // Kind returns [Kind] ("UDP").
-func (d *Datagram) Kind() netpacket.Kind {
+func (d *Datagram) Kind() packet.Kind {
 	return Kind
 }
 

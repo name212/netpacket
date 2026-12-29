@@ -1,14 +1,14 @@
 // Copyright 2026
 // license that can be found in the LICENSE file.
 
-package udp
+package udp_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/name212/netpacket/transport/udp"
+	"github.com/name212/netpacket/net/packet/transport/udp"
 )
 
 func assertHeader(t *testing.T, header *udp.Header, srcPort, dstPort, length, checksum int) {

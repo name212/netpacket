@@ -1,6 +1,6 @@
 # netpacket
 
-Zero-dependency Go library (`stdlib` only) providing low-level network packet parsing (L3/L4), IP range CIDR summarization, Linux network device/route/TUN management, and a batteries-included Layer 7 HTTP server, client, and healthcheck toolkit.
+Zero-dependency Go library (`stdlib` only) providing low-level network packet parsing (L3/L4), IP range CIDR summarization, Linux network device/route/TUN/firewall management, and a batteries-included Layer 7 HTTP server, client, and healthcheck toolkit.
 
 ## Features
 
@@ -8,6 +8,7 @@ Zero-dependency Go library (`stdlib` only) providing low-level network packet pa
 - **Zero-copy L3/L4 packet decoding**: Parses IPv4 headers, IPv4 options, and UDP datagrams using subslices over the input buffer without unnecessary allocations.
 - **IPv4 / IPv6 CIDR range summarization**: Splits arbitrary inclusive IP address ranges into minimal CIDR prefixes via `iter.Seq[netip.Prefix]`.
 - **Native network devices, routing & TUN/TAP lifecycle**: Discovers system network interfaces, manages IPv4/IPv6 routes (`RTM_NEWROUTE` / `RTM_DELROUTE`), and creates, updates, or destroys persistent Linux TUN/TAP devices (`TUNSETIFF` / `TUNSETPERSIST`) via native syscalls without external binaries.
+- **Runtime & persistent Linux nftables firewall**: Atomically loads IPv4/IPv6 IP sets (`elements = { ... }`) and manages destination/source packet marking (for policy-based routing) and drop rules.
 - **Production-ready HTTP/HTTPS/HTTP2 server**: Supports TCP and UNIX domain sockets, hot-reloading TLS certificates, built-in `/_healthz` and `/_readyz` probes (with optional path prefix), panic recovery, structured `slog` request logging, and graceful multi-server orchestration.
 - **Resilient HTTP client**: Pooled `http.Client` instances over TCP or UNIX sockets with per-client or per-request source IP / network interface binding (`LocalAddr` and `SO_BINDTODEVICE`), configurable retries, status validation, bounded error body logging, and generic `ReadAs[T]` response decoding.
 - **CLI & ENV configuration**: Declarative flag and environment variable binding with prefix support and `scratch`-friendly container healthcheck subcommands (`_health`, `_ready`).
@@ -22,16 +23,16 @@ go get github.com/name212/netpacket
 
 | Package | Description |
 | :--- | :--- |
-| `github.com/name212/netpacket` | Core `Header`, `Packet`, `Kinder` interfaces, `Kind` identifiers, and sentinel error wrappers. |
+| `net/packet` | Core `Header`, `Packet`, `Kinder` interfaces, `Kind` identifiers, and sentinel error wrappers. |
+| `net/ip` | Summarizes inclusive IPv4/IPv6 address ranges into minimal `netip.Prefix` CIDR blocks. |
+| `net/packet/ip/v4` | Decodes IPv4 headers, control flags, IP options, and extracts embedded TCP/UDP transport packets. |
+| `net/packet/transport/udp` | Decodes 8-byte UDP headers and datagram payloads. |
+| `net/packet/transport/tcp` | Placeholder types and interfaces for TCP packet parsing (WIP). |
 | `host` | Discovers Linux network interfaces, states, aliases, IPv4/IPv6 prefixes, and active default gateways via `NETLINK_ROUTE` syscalls. |
 | `host/iface` | Defines `NetInterface` descriptors, `NetInterfaceState` enums, and address/routing reachability helpers. |
 | `host/firewall` | Manages runtime and persistent Linux `nftables` IP sets (`elements = { ... }`) and destination/source mark or drop rules. |
 | `host/route` | Inspects, adds, replaces, and deletes IPv4/IPv6 routing table entries via `NETLINK_ROUTE`. |
 | `host/tun` | Creates, updates, inspects, and destroys persistent Linux TUN/TAP interfaces with upstream IP allocation and routing setup. |
-| `net/ip` | Summarizes inclusive IPv4/IPv6 address ranges into minimal `netip.Prefix` CIDR blocks. |
-| `net/ip/v4` | Decodes IPv4 headers, control flags, IP options, and extracts embedded TCP/UDP transport packets. |
-| `transport/udp` | Decodes 8-byte UDP headers and datagram payloads. |
-| `transport/tcp` | Placeholder types and interfaces for TCP packet parsing (WIP). |
 | `l7/url` | URL validation, full path extraction, and idempotent path prefix/suffix manipulation helpers. |
 | `l7/params/unix` | Detects and extracts filesystem paths from `unix:/path` bind strings. |
 | `l7/params/bind` | Parses and validates `host:port` and `unix:/path` bind addresses (with octal socket permissions) from CLI flags and ENV. |
@@ -100,7 +101,7 @@ See [./examples/firewall_tun](./examples/firewall_tun/main.go) example.
 - **`l7/http/client` (`bindHard` / `SO_BINDTODEVICE`)**:
   - Soft source IP binding (`LocalAddr`) requires no special privileges.
   - Hard device binding (`bindHard = true` in `WithClientOverInterfaceName` / `WithOverInterfaceName`) uses `SO_BINDTODEVICE` and requires **`CAP_NET_RAW`** (or `root`, or `CAP_NET_BIND_SERVICE` within the same network namespace on Linux 5.7+).
-- **OS support**: `host`, `host/route`, `host/tun`, and `SO_BINDTODEVICE` are implemented for Linux (`GOOS=linux`); unsupported operating systems return an error wrapping the respective package's `ErrOSNotImplemented` sentinel error.
+- **OS support**: `host`, `host/route`, `host/tun`, `host/firewall`, and `SO_BINDTODEVICE` are implemented for Linux (`GOOS=linux`); unsupported operating systems return an error wrapping the respective package's `ErrOSNotImplemented` sentinel error.
 
 ## Development
 

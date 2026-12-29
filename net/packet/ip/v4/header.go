@@ -9,7 +9,7 @@ import (
 	"net"
 	"strings"
 
-	"github.com/name212/netpacket"
+	"github.com/name212/netpacket/net/packet"
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
@@ -212,7 +212,7 @@ func (h *Header) HeaderLen() int {
 }
 
 // Kind returns [Kind] ("IPv4").
-func (h *Header) Kind() netpacket.Kind {
+func (h *Header) Kind() packet.Kind {
 	return Kind
 }
 

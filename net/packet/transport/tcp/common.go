@@ -3,7 +3,7 @@
 
 package tcp
 
-import "github.com/name212/netpacket"
+import "github.com/name212/netpacket/net/packet"
 
 // Kind is the protocol identifier for TCP packets.
-const Kind netpacket.Kind = "TCP"
+const Kind packet.Kind = "TCP"

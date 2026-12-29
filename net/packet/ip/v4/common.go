@@ -6,19 +6,19 @@ package v4
 import (
 	"fmt"
 
-	"github.com/name212/netpacket"
+	"github.com/name212/netpacket/net/packet"
 )
 
 const (
 	minHeaderLength = 20
 
 	// Kind is the protocol identifier for IPv4 packets.
-	Kind netpacket.Kind = "IPv4"
+	Kind packet.Kind = "IPv4"
 )
 
 func isValidPacket(data []byte) error {
 	if len(data) < minHeaderLength {
-		return netpacket.WrapShortDataErr(fmt.Errorf("IPv4 packet"))
+		return packet.WrapShortDataErr(fmt.Errorf("IPv4 packet"))
 	}
 
 	return nil

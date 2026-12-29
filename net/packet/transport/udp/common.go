@@ -6,19 +6,19 @@ package udp
 import (
 	"errors"
 
-	"github.com/name212/netpacket"
+	"github.com/name212/netpacket/net/packet"
 )
 
 const (
 	headerLength = 8
 
 	// Kind is the protocol identifier for UDP packets.
-	Kind netpacket.Kind = "UDP"
+	Kind packet.Kind = "UDP"
 )
 
 func isValidDatagram(data []byte) error {
 	if len(data) < headerLength {
-		return netpacket.WrapShortDataErr(errors.New("UDP datagram"))
+		return packet.WrapShortDataErr(errors.New("UDP datagram"))
 	}
 
 	return nil

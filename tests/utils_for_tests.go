@@ -1,7 +1,7 @@
 // Copyright 2026
 // license that can be found in the LICENSE file.
 
-package tests
+package tests_test
 
 import (
 	"encoding/base64"
