@@ -24,7 +24,7 @@ go get github.com/name212/netpacket
 | Package | Description |
 | :--- | :--- |
 | `net/packet` | Core `Header`, `Packet`, `Kinder` interfaces, `Kind` identifiers, and sentinel error wrappers. |
-| `net/packet/ip` | Summarizes inclusive IPv4/IPv6 address ranges into minimal `netip.Prefix` CIDR blocks. |
+| `net/ip` | Summarizes inclusive IPv4/IPv6 address ranges into minimal `netip.Prefix` CIDR blocks. |
 | `net/packet/ip/v4` | Decodes IPv4 headers, control flags, IP options, and extracts embedded TCP/UDP transport packets. |
 | `net/packet/transport/udp` | Decodes 8-byte UDP headers and datagram payloads. |
 | `net/packet/transport/tcp` | Placeholder types and interfaces for TCP packet parsing (WIP). |

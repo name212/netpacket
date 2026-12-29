@@ -8,7 +8,7 @@ import (
 	"log"
 	"net/netip"
 
-	"github.com/name212/netpacket/net/packet/ip"
+	"github.com/name212/netpacket/net/ip"
 )
 
 func main() {
