@@ -5,6 +5,7 @@ package firewall
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +15,12 @@ import (
 const (
 	DefaultPersistDirMode  = os.FileMode(0o750)
 	DefaultPersistFileMode = os.FileMode(0o640)
+)
+
+// Structured log attribute keys emitted by the firewall package when a logger is configured.
+const (
+	LogAttrNetpacket         = "netpacket"
+	LogAttrNetpacketFirewall = "netpacket_firewall"
 )
 
 // FirewallOpts configures runtime and persistent nftables [Firewall] instances.
@@ -30,6 +37,9 @@ type FirewallOpts struct {
 	DirMode os.FileMode
 	// FileMode overrides the file permission mode used for generated .nft files (defaults to 0640).
 	FileMode os.FileMode
+	// Logger sets an optional structured logger; when non-nil, a derived logger with
+	// `netpacket=true` and `netpacket_firewall=true` attributes is attached.
+	Logger *slog.Logger
 }
 
 // FirewallOpt mutates [FirewallOpts].
@@ -78,6 +88,16 @@ func WithPersistModes(dirMode, fileMode os.FileMode) FirewallOpt {
 	}
 }
 
+// WithLogger attaches an optional [*slog.Logger] to the firewall instance.
+// When logger is non-nil, a derived logger enriched with `netpacket=true` and `netpacket_firewall=true` is used.
+func WithLogger(logger *slog.Logger) FirewallOpt {
+	return func(o *FirewallOpts) {
+		if logger != nil {
+			o.Logger = logger
+		}
+	}
+}
+
 type normalizedFirewallOpts struct {
 	tableName           string
 	nftBin              string
@@ -85,6 +105,7 @@ type normalizedFirewallOpts struct {
 	autoIncludeConfPath string
 	dirMode             os.FileMode
 	fileMode            os.FileMode
+	logger              *slog.Logger
 }
 
 func normalizeOpts(persistDir string, opts []FirewallOpt) (*normalizedFirewallOpts, error) {
@@ -137,6 +158,14 @@ func normalizeOpts(persistDir string, opts []FirewallOpt) (*normalizedFirewallOp
 		}
 	}
 
+	var derivedLogger *slog.Logger
+	if raw.Logger != nil {
+		derivedLogger = slog.New(raw.Logger.Handler()).With(
+			slog.Bool(LogAttrNetpacket, true),
+			slog.Bool(LogAttrNetpacketFirewall, true),
+		)
+	}
+
 	return &normalizedFirewallOpts{
 		tableName:           tableName,
 		nftBin:              nftBin,
@@ -144,5 +173,6 @@ func normalizeOpts(persistDir string, opts []FirewallOpt) (*normalizedFirewallOp
 		autoIncludeConfPath: cleanedIncludePath,
 		dirMode:             dirMode,
 		fileMode:            fileMode,
+		logger:              derivedLogger,
 	}, nil
 }
