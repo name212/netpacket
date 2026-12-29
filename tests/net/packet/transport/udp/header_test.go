@@ -10,7 +10,7 @@ import (
 
 	"github.com/name212/netpacket/net/packet/transport/udp"
 
-	"github.com/name212/netpacket/tests"
+	tests "github.com/name212/netpacket/tests"
 )
 
 func TestParseUDPHeaderShortData(t *testing.T) {

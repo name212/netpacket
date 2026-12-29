@@ -11,7 +11,7 @@ import (
 
 	v4 "github.com/name212/netpacket/net/packet/ip/v4"
 
-	"github.com/name212/netpacket/tests"
+	tests "github.com/name212/netpacket/tests"
 )
 
 func TestParseIPv4HeaderShortData(t *testing.T) {
