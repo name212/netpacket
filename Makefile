@@ -37,6 +37,10 @@ example/server: export PROJECT_NAME=server
 example/server: export GO_TARGET=./server
 example/server: go/build/current
 
+example/firewall-tun: export PROJECT_NAME=firewall-tun
+example/firewall-tun: export GO_TARGET=./firewall_tun
+example/firewall-tun: go/build/current
+
 .PHONY: repo/upgrade/makefile-go \
 	lint \
 	lint/fix \
@@ -45,4 +49,5 @@ example/server: go/build/current
 	example/client/bind \
 	example/ifaces \
 	example/server \
+	example/firewall-tun \
 	license

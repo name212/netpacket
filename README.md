@@ -25,6 +25,7 @@ go get github.com/name212/netpacket
 | `github.com/name212/netpacket` | Core `Header`, `Packet`, `Kinder` interfaces, `Kind` identifiers, and sentinel error wrappers. |
 | `host` | Discovers Linux network interfaces, states, aliases, IPv4/IPv6 prefixes, and active default gateways via `NETLINK_ROUTE` syscalls. |
 | `host/iface` | Defines `NetInterface` descriptors, `NetInterfaceState` enums, and address/routing reachability helpers. |
+| `host/firewall` | Manages runtime and persistent Linux `nftables` IP sets (`elements = { ... }`) and destination/source mark or drop rules. |
 | `host/route` | Inspects, adds, replaces, and deletes IPv4/IPv6 routing table entries via `NETLINK_ROUTE`. |
 | `host/tun` | Creates, updates, inspects, and destroys persistent Linux TUN/TAP interfaces with upstream IP allocation and routing setup. |
 | `net/ip` | Summarizes inclusive IPv4/IPv6 address ranges into minimal `netip.Prefix` CIDR blocks. |
@@ -79,6 +80,10 @@ See [./examples/request_bind](./examples/request_bind/main.go) example.
 
 See [./examples/tun](./examples/tun/main.go) example.
 
+### 8. Split-Tunneling with Linux TUN, Routes, and nftables Firewall
+
+See [./examples/firewall_tun](./examples/firewall_tun/main.go) example.
+
 ## Permissions & Linux Capabilities
 
 - **`host` (read-only interface & route inspection)**:
@@ -86,6 +91,9 @@ See [./examples/tun](./examples/tun/main.go) example.
   - **Container compatibility**: Works out of the box under `cap_drop: ALL`, non-root users, and `read_only: true` root filesystems without `CAP_NET_ADMIN` or `CAP_NET_RAW` (provided the container seccomp profile permits `socket(AF_NETLINK, ...)`).
 - **`host/route` (routing table mutations)**:
   - Requires **`CAP_NET_ADMIN`** (or `root`) to add, replace, or delete kernel routes (`RTM_NEWROUTE` / `RTM_DELROUTE`).
+- **`host/firewall` (nftables IP sets & rules)**:
+  - Requires **`CAP_NET_ADMIN`** (or `root`) to apply rulesets via `nft`.
+  - When using `NewPersistentFirewall`, the process also needs write access to the configured `persistDir` (and to the main config file only if `WithAutoIncludeInConf` is explicitly enabled).
 - **`host/tun` (TUN/TAP device lifecycle)**:
   - Requires **`CAP_NET_ADMIN`** (or `root`) and read/write access to `/dev/net/tun`.
   - In containers without pre-mounted `/dev/net/tun`, enabling `tun.WithCreateDevNode(true)` additionally requires **`CAP_MKNOD`** and device cgroup permission `c 10:200 rwm`; enabling `tun.WithChownDevNode(true)` with `WithOwnerUID` / `WithGroupGID` requires **`CAP_CHOWN`**.
