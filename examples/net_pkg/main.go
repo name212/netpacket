@@ -8,7 +8,7 @@ import (
 	"log"
 
 	v4 "github.com/name212/netpacket/net/ip/v4"
-	"github.com/name212/netpacket/transport/udp"
+	"github.com/name212/netpacket/net/transport/udp"
 )
 
 func main() {

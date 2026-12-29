@@ -9,9 +9,9 @@ import (
 	"net"
 	"strings"
 
-	"github.com/name212/netpacket"
-	"github.com/name212/netpacket/transport/tcp"
-	"github.com/name212/netpacket/transport/udp"
+	"github.com/name212/netpacket/net/packet"
+	"github.com/name212/netpacket/net/packet/transport/tcp"
+	"github.com/name212/netpacket/net/packet/transport/udp"
 	stringsutils "github.com/name212/netpacket/utils/strings"
 )
 
@@ -27,7 +27,7 @@ type Transport interface {
 	// GetPayload returns the transport payload bytes.
 	GetPayload() []byte
 	// Kind returns the transport protocol identifier.
-	Kind() netpacket.Kind
+	Kind() packet.Kind
 }
 
 // Packet represents a parsed IPv4 packet containing its [Header], raw header bytes, and payload.
@@ -44,7 +44,7 @@ type Packet struct {
 func ParsePacket(data []byte) (*Packet, error) {
 	header, err := ParseHeader(data)
 	if err != nil {
-		return nil, netpacket.WrapCannotParseHeaderErr(err)
+		return nil, packet.WrapCannotParseHeaderErr(err)
 	}
 
 	totalLen := header.GetTotalLen()
@@ -106,7 +106,7 @@ func (p *Packet) GetHeaderData() []byte {
 }
 
 // Kind returns [Kind] ("IPv4").
-func (p *Packet) Kind() netpacket.Kind {
+func (p *Packet) Kind() packet.Kind {
 	return Kind
 }
 
@@ -121,7 +121,7 @@ func (p *Packet) IsTransport() bool {
 func (p *Packet) TransportPacket() (Transport, error) {
 	payload := p.GetPayload()
 	if len(payload) == 0 {
-		return nil, netpacket.WrapShortDataErr(netpacket.ErrEmptyPayload)
+		return nil, packet.WrapShortDataErr(packet.ErrEmptyPayload)
 	}
 
 	header := p.GetHeader()

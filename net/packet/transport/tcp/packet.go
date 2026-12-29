@@ -6,7 +6,7 @@ package tcp
 import (
 	"errors"
 
-	"github.com/name212/netpacket"
+	"github.com/name212/netpacket/net/packet"
 )
 
 // Packet represents a TCP packet (currently a placeholder stub).
@@ -46,7 +46,7 @@ func (p *Packet) GetHeaderData() []byte {
 }
 
 // Kind returns [Kind] ("TCP").
-func (p *Packet) Kind() netpacket.Kind {
+func (p *Packet) Kind() packet.Kind {
 	return Kind
 }
 
@@ -70,5 +70,5 @@ func (p *Packet) String() string {
 
 // ExtractPayload extracts the TCP payload from data (currently unimplemented; returns [netpacket.ErrNotImplemented]).
 func ExtractPayload(data []byte) ([]byte, error) {
-	return nil, netpacket.WrapNotImplementedErr(errors.New("TCP"))
+	return nil, packet.WrapNotImplementedErr(errors.New("TCP"))
 }

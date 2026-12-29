@@ -3,7 +3,7 @@
 
 package tcp
 
-import "github.com/name212/netpacket"
+import "github.com/name212/netpacket/net/packet"
 
 // Header represents a TCP header (currently a placeholder stub).
 type Header struct{}
@@ -20,7 +20,7 @@ func (h *Header) HeaderLen() int {
 }
 
 // Kind returns [Kind] ("TCP").
-func (h *Header) Kind() netpacket.Kind {
+func (h *Header) Kind() packet.Kind {
 	return Kind
 }
 
