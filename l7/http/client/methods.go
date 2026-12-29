@@ -166,7 +166,6 @@ func PatchURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*Response
 	return c.Patch(parent, fullPathFromURL(u), opts...)
 }
 
-
 func fullPathFromURL(u *url.URL) string {
 	if u != nil && u.Scheme == l7url.SchemeUnix {
 		_, httpPath, err := unix.SplitUnixURL(u.String())

@@ -42,6 +42,10 @@ func main() {
 		}
 
 		path = parsed.Path
+		q := parsed.Query().Encode()
+		if q != "" {
+			path += "?" + q
+		}
 
 		targetURL = fmt.Sprintf("%s://%s", parsed.Scheme, parsed.Host)
 	}

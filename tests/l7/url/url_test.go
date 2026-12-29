@@ -9,10 +9,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/name212/netpacket/l7/http/client"
 	"github.com/name212/netpacket/l7/params/bind"
 	"github.com/name212/netpacket/l7/params/unix"
 	l7url "github.com/name212/netpacket/l7/url"
-	"github.com/name212/netpacket/l7/http/client"
 )
 
 func TestUnixPrefixAndLegacyCompatibility(t *testing.T) {
