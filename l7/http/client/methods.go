@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/name212/netpacket/l7/params/unix"
 	l7url "github.com/name212/netpacket/l7/url"
 )
 
@@ -33,7 +34,7 @@ func GetURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBo
 		return nil, err
 	}
 
-	return c.Get(parent, l7url.GetFullPathFromURL(u), opts...)
+	return c.Get(parent, fullPathFromURL(u), opts...)
 }
 
 // Post sends an HTTP POST request to path.
@@ -87,7 +88,7 @@ func HeadURL(parent context.Context, u *url.URL, opts ...RequestOpt) error {
 		return err
 	}
 
-	return c.Head(parent, l7url.GetFullPathFromURL(u), opts...)
+	return c.Head(parent, fullPathFromURL(u), opts...)
 }
 
 // Delete sends an HTTP DELETE request to path.
@@ -112,7 +113,7 @@ func DeleteURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*Respons
 		return nil, err
 	}
 
-	return c.Delete(parent, l7url.GetFullPathFromURL(u), opts...)
+	return c.Delete(parent, fullPathFromURL(u), opts...)
 }
 
 // Put sends an HTTP PUT request to path.
@@ -137,7 +138,7 @@ func PutURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*ResponseBo
 		return nil, err
 	}
 
-	return c.Put(parent, l7url.GetFullPathFromURL(u), opts...)
+	return c.Put(parent, fullPathFromURL(u), opts...)
 }
 
 // Patch sends an HTTP PATCH request to path.
@@ -162,5 +163,19 @@ func PatchURL(parent context.Context, u *url.URL, opts ...RequestOpt) (*Response
 		return nil, err
 	}
 
-	return c.Patch(parent, l7url.GetFullPathFromURL(u), opts...)
+	return c.Patch(parent, fullPathFromURL(u), opts...)
+}
+
+
+func fullPathFromURL(u *url.URL) string {
+	if u != nil && u.Scheme == l7url.SchemeUnix {
+		_, httpPath, err := unix.SplitUnixURL(u.String())
+		if err == nil {
+			return httpPath
+		}
+
+		return "/"
+	}
+
+	return l7url.GetFullPathFromURL(u)
 }

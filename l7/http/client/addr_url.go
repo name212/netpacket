@@ -27,23 +27,27 @@ func NewURLAddr(u *url.URL) (*URLAddr, error) {
 		return nil, fmt.Errorf("passed nil url to NewURLAddr")
 	}
 
-	if u.Scheme == l7url.SchemeUnix {
-		rawWithoutQuery := strings.SplitN(strings.SplitN(u.String(), "?", 2)[0], "#", 2)[0]
-		socketPath, err := unix.ExtractUnixSocketPath(rawWithoutQuery)
+	if u.Scheme == l7url.SchemeUnix || unix.IsUnix(u.Host) {
+		raw := u.String()
+		if u.Scheme != l7url.SchemeUnix {
+			raw = u.Host
+		}
+
+		socketPath, httpPath, err := unix.SplitUnixURL(raw)
 		if err != nil {
 			return nil, fmt.Errorf("invalid unix url for NewURLAddr: %w", err)
 		}
 
-		return NewUnixPathAddr(socketPath), nil
-	}
-
-	if unix.IsUnix(u.Host) {
-		socketPath, err := unix.ExtractUnixSocketPath(u.Host)
+		parsedHTTP, err := url.Parse(httpPath)
 		if err != nil {
-			return nil, fmt.Errorf("invalid unix host for NewURLAddr: %w", err)
+			return nil, fmt.Errorf("invalid unix http path for NewURLAddr: %w", err)
 		}
 
-		return NewUnixPathAddr(socketPath), nil
+		parsedHTTP.Host = unix.SocketPrefix + socketPath
+
+		return &URLAddr{
+			url: parsedHTTP,
+		}, nil
 	}
 
 	if u.Host == "" {
@@ -84,8 +88,21 @@ func NewURLAddr(u *url.URL) (*URLAddr, error) {
 // NewURLStrAddr parses u as URL, normalizes missing ports based on scheme, and returns a [URLAddr].
 func NewURLStrAddr(u string) (*URLAddr, error) {
 	if unix.IsUnix(u) {
-		rawWithoutQuery := strings.SplitN(strings.SplitN(u, "?", 2)[0], "#", 2)[0]
-		return NewUnixAddr(rawWithoutQuery)
+		socketPath, httpPath, err := unix.SplitUnixURL(u)
+		if err != nil {
+			return nil, fmt.Errorf("cannot parse unix url for URLAddr: %w", err)
+		}
+
+		parsedHTTP, err := url.Parse(httpPath)
+		if err != nil {
+			return nil, fmt.Errorf("invalid unix http path for URLAddr: %w", err)
+		}
+
+		parsedHTTP.Host = unix.SocketPrefix + socketPath
+
+		return &URLAddr{
+			url: parsedHTTP,
+		}, nil
 	}
 
 	parsed, err := url.Parse(u)
@@ -98,12 +115,21 @@ func NewURLStrAddr(u string) (*URLAddr, error) {
 
 // NewUnixAddr returns [URLAddr] for a UNIX socket URL/address prefixed with "unix://" (or legacy "unix:").
 func NewUnixAddr(pathWithPrefix string) (*URLAddr, error) {
-	socketPath, err := unix.ExtractUnixSocketPath(pathWithPrefix)
+	socketPath, httpPath, err := unix.SplitUnixURL(pathWithPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("passed url is not unix socket url: %w", err)
 	}
 
-	return NewUnixPathAddr(socketPath), nil
+	parsedHTTP, err := url.Parse(httpPath)
+	if err != nil {
+		return nil, fmt.Errorf("invalid unix http path: %w", err)
+	}
+
+	parsedHTTP.Host = unix.SocketPrefix + socketPath
+
+	return &URLAddr{
+		url: parsedHTTP,
+	}, nil
 }
 
 // NewUnixPathAddr returns [URLAddr] for a UNIX socket filesystem path.
@@ -114,6 +140,7 @@ func NewUnixPathAddr(path string) *URLAddr {
 
 	u := &url.URL{
 		Host: unix.SocketPrefix + path,
+		Path: "/",
 	}
 
 	return &URLAddr{
