@@ -1,6 +1,6 @@
 {
   "name": "Go & Agent Sandbox",
-  "image": "nmit212/dev-container@sha256:c9f3a236dd54e543abcbdd4b13b9501a180cdf7782e280d7c3c2120e032f3a8d",
+  "image": "nmit212/dev-container@sha256:7f258002fc10b16ddefd49202df1266101ed81980ddada2c9df36d0e07afbedc",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -22,9 +22,9 @@
     "${localWorkspaceFolder}/.devcontainer/.env"
   ],
   "mounts": [
-    "source=cline-storage,target=/home/vscode/.vscode-server/data/User/globalStorage/saoudrizwan.claude-dev,type=volume",
-    "source=go-mod-cache,target=/home/vscode/go/pkg/mod,type=volume",
-    "source=go-build-cache,target=/home/vscode/.cache/go-build,type=volume",
+    "source=dev-container-cline-storage,target=/home/vscode/.vscode-server/data/User/globalStorage/saoudrizwan.claude-dev,type=volume",
+    "source=dev-container-go-mod-cache,target=/home/vscode/go/pkg/mod,type=volume",
+    "source=dev-container-go-build-cache,target=/home/vscode/.cache/go-build,type=volume",
     "source=${localEnv:HOME}/.go-mod-proxy/socket,target=/run/goproxy,type=bind",
     "source=${localEnv:HOME}/go/pkg/mod/cache/download,target=/host-gomodcache,type=bind,readonly"
   ],
