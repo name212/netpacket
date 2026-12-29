@@ -1,7 +1,7 @@
 // Copyright 2026
 // license that can be found in the LICENSE file.
 
-package host
+package iface
 
 // NetInterfaceState represents the operational state of a network interface.
 type NetInterfaceState uint8

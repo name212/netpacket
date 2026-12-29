@@ -19,4 +19,30 @@ license: go/check/license ## Check license comment added
 
 test: go/test ## Run tests
 
-.PHONY: repo/upgrade/makefile-go lint lint/fix test license
+export GO_TARGET_MODULE = $(CURDIR)/examples
+
+example/tun: export PROJECT_NAME=tun
+example/tun: export GO_TARGET=./tun
+example/tun: go/build/current
+
+example/client/bind: export PROJECT_NAME=cl-bind
+example/client/bind: export GO_TARGET=./request_bind
+example/client/bind: go/build/current
+
+example/ifaces: export PROJECT_NAME=ifaces
+example/ifaces: export GO_TARGET=./ifaces
+example/ifaces: go/build/current
+
+example/server: export PROJECT_NAME=server
+example/server: export GO_TARGET=./server
+example/server: go/build/current
+
+.PHONY: repo/upgrade/makefile-go \
+	lint \
+	lint/fix \
+	test \
+	example/tun \
+	example/client/bind \
+	example/ifaces \
+	example/server \
+	license
