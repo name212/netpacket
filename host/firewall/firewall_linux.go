@@ -150,7 +150,7 @@ func parseRuleHandles(listing, targetComment string) []ruleHandleRef {
 			continue
 		}
 
-		if strings.HasPrefix(line, "chain ") && strings.HasSuffix(line, "{") {
+		if strings.HasPrefix(line, "chain ") && strings.Contains(line, "{") {
 			fields := strings.Fields(line)
 			if len(fields) >= 2 {
 				currentChain = fields[1]

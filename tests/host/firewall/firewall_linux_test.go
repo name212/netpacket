@@ -235,8 +235,8 @@ func TestRuntimeFirewallRulesLifecycle(t *testing.T) {
 	require.Contains(t, applied, `add rule inet netpacket netpacket_route_output ip daddr @country_aa_v4 meta mark set 0x100 comment "netpacket:rule:bypass_aa_v4"`)
 
 	// 2. Simulate existing handles in kernel when updating/replacing the rule
-	mock.setTableListing(t, `table inet netpacket {
-	chain netpacket_route_output {
+	mock.setTableListing(t, `table inet netpacket { # handle 1
+	chain netpacket_route_output { # handle 2
 		type route hook output priority mangle; policy accept;
 		ip daddr @country_aa_v4 meta mark set 0x100 comment "netpacket:rule:bypass_aa_v4" # handle 17
 	}
