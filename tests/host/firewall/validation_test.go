@@ -6,9 +6,9 @@ package firewall_test
 import (
 	"testing"
 
-	"github.com/name212/netpacket/host/firewall"
-
 	"github.com/stretchr/testify/require"
+
+	"github.com/name212/netpacket/host/firewall"
 )
 
 func TestIPFamily(t *testing.T) {

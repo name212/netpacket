@@ -15,9 +15,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/name212/netpacket/host/firewall"
-
 	"github.com/stretchr/testify/require"
+
+	"github.com/name212/netpacket/host/firewall"
 )
 
 type mockNFTEnv struct {
