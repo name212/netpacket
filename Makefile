@@ -41,6 +41,14 @@ example/firewall-tun: export PROJECT_NAME=firewall-tun
 example/firewall-tun: export GO_TARGET=./firewall_tun
 example/firewall-tun: go/build/current
 
+example/net-pkg: export PROJECT_NAME=net-pkg
+example/net-pkg: export GO_TARGET=./net_pkg
+example/net-pkg: go/build/current
+
+example/ranges: export PROJECT_NAME=net-pkg
+example/ranges: export GO_TARGET=./net_pkg
+example/ranges: go/build/current
+
 .PHONY: repo/upgrade/makefile-go \
 	lint \
 	lint/fix \

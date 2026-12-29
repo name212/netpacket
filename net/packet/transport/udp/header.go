@@ -25,7 +25,7 @@ type Header struct {
 }
 
 // ParseHeader decodes an 8-byte UDP [Header] from the beginning of data without retaining subslices of data.
-// It returns an error wrapping [netpacket.ErrShortData] if data has fewer than 8 bytes.
+// It returns an error wrapping [packet.ErrShortData] if data has fewer than 8 bytes.
 func ParseHeader(data []byte) (*Header, error) {
 	if err := isValidDatagram(data); err != nil {
 		return nil, err

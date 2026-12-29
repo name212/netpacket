@@ -68,7 +68,7 @@ func (p *Packet) String() string {
 	return "TCP Packet:\n\tNot implemented yet"
 }
 
-// ExtractPayload extracts the TCP payload from data (currently unimplemented; returns [netpacket.ErrNotImplemented]).
+// ExtractPayload extracts the TCP payload from data (currently unimplemented; returns [packet.ErrNotImplemented]).
 func ExtractPayload(data []byte) ([]byte, error) {
 	return nil, packet.WrapNotImplementedErr(errors.New("TCP"))
 }

@@ -117,7 +117,7 @@ func (p *Packet) IsTransport() bool {
 }
 
 // TransportPacket decodes the IPv4 payload into a [Transport] ([udp.Datagram] or [tcp.Packet]).
-// It returns [ErrNotTransportPacket] for other protocols or an error wrapping [netpacket.ErrEmptyPayload] if payload is empty.
+// It returns [ErrNotTransportPacket] for other protocols or an error wrapping [packet.ErrEmptyPayload] if payload is empty.
 func (p *Packet) TransportPacket() (Transport, error) {
 	payload := p.GetPayload()
 	if len(payload) == 0 {

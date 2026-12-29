@@ -20,7 +20,7 @@ type Datagram struct {
 }
 
 // ParseDatagram parses the UDP header and extracts the payload subslice from data.
-// It returns an error wrapping [netpacket.ErrCannotParseHeader] if data is shorter than 8 bytes.
+// It returns an error wrapping [packet.ErrCannotParseHeader] if data is shorter than 8 bytes.
 func ParseDatagram(data []byte) (*Datagram, error) {
 	header, err := ParseHeader(data)
 	if err != nil {
