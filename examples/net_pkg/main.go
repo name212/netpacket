@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"log"
 
-	v4 "github.com/name212/netpacket/net/ip/v4"
-	"github.com/name212/netpacket/net/transport/udp"
+	v4 "github.com/name212/netpacket/net/packet/ip/v4"
+	"github.com/name212/netpacket/net/packet/transport/udp"
 )
 
 func main() {

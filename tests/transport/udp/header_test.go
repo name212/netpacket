@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/name212/netpacket/transport/udp"
+	"github.com/name212/netpacket/net/packet/transport/udp"
 
 	"github.com/name212/netpacket/tests"
 )

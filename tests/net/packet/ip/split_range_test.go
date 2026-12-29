@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/name212/netpacket/net/ip"
+	"github.com/name212/netpacket/net/packet/ip"
 )
 
 func TestSplitRangeErrors(t *testing.T) {

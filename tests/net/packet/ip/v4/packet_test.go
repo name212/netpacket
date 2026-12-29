@@ -8,9 +8,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/name212/netpacket"
-	v4 "github.com/name212/netpacket/net/ip/v4"
-	"github.com/name212/netpacket/transport/udp"
+	"github.com/name212/netpacket/net/packet"
+	v4 "github.com/name212/netpacket/net/packet/ip/v4"
+	"github.com/name212/netpacket/net/packet/transport/udp"
 
 	"github.com/name212/netpacket/tests"
 )
@@ -267,7 +267,7 @@ func icmpValidPacket(t *testing.T) *v4.Packet {
 	return parsePacket(t, icmpValidPacketData, 84, 64)
 }
 
-func assertTransport(t *testing.T, transport v4.Transport, srcPort, dstPort int, kind netpacket.Kind, payloadLen int) {
+func assertTransport(t *testing.T, transport v4.Transport, srcPort, dstPort int, kind packet.Kind, payloadLen int) {
 	t.Helper()
 
 	require.Equal(t, srcPort, transport.GetSourcePort(), "source port should be %d", srcPort)
