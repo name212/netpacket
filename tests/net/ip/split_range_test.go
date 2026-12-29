@@ -1,7 +1,7 @@
 // Copyright 2026
 // license that can be found in the LICENSE file.
 
-package ip
+package ip_test
 
 import (
 	"net/netip"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/name212/netpacket/net/packet/ip"
+	"github.com/name212/netpacket/net/ip"
 )
 
 func TestSplitRangeErrors(t *testing.T) {
