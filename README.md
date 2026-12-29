@@ -80,6 +80,10 @@ See [./examples/request_bind](./examples/request_bind/main.go) example.
 
 See [./examples/tun](./examples/tun/main.go) example.
 
+### 8. Split-Tunneling with Linux TUN, Routes, and nftables Firewall
+
+See [./examples/firewall_tun](./examples/firewall_tun/main.go) example.
+
 ## Permissions & Linux Capabilities
 
 - **`host` (read-only interface & route inspection)**:
