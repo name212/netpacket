@@ -74,11 +74,11 @@ func setUserID(w http.ResponseWriter, r *http.Request, c UserIDConsumer) *http.R
 	return r
 }
 
-// ReadUserNameFromHeader reads [UserIDHeader] from r, returning [UnknownVal] when the header is empty.
+// ReadUserNameFromHeader reads [UserIDHeader] from r, returning empty string when the header is empty.
 func ReadUserNameFromHeader(r *http.Request) (string, error) {
 	res := r.Header.Get(UserIDHeader)
 	if res == "" {
-		res = UnknownVal
+		res = ""
 	}
 
 	return res, nil

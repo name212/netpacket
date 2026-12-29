@@ -59,8 +59,9 @@ func getHandler(opts *middleWareParams, bindAddr string) http.Handler {
 	userHandler := opts.handler
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rootRequest := r
 		defer func() {
-			BodyClose(r)
+			BodyClose(rootRequest)
 		}()
 
 		if panicHandler != nil {
@@ -73,11 +74,15 @@ func getHandler(opts *middleWareParams, bindAddr string) http.Handler {
 			}()
 		}
 
-		if r = setMiddlewares(w, r, opts); r == nil {
+		if healthHandlerFunc, shouldHandle := healthHandler.getHealthHandler(r); shouldHandle {
+			if r = setMiddlewaresHealth(w, r, opts); r != nil {
+				healthHandler.doHealth(w, r, healthHandlerFunc)
+			}
+
 			return
 		}
 
-		if healthHandler.doHealth(w, r) {
+		if r = setMiddlewares(w, r, opts); r == nil {
 			return
 		}
 
@@ -95,6 +100,10 @@ func setMiddlewares(w http.ResponseWriter, r *http.Request, opts *middleWarePara
 		return middleware.SetAllGeneralCtxAllParamsOnly(w, r, opts)
 	}
 
+	return middleware.SetGeneralCtxParamsOnly(r, opts)
+}
+
+func setMiddlewaresHealth(_ http.ResponseWriter, r *http.Request, opts *middleWareParams) *http.Request {
 	return middleware.SetGeneralCtxParamsOnly(r, opts)
 }
 
@@ -116,21 +125,22 @@ func newHealthCheckHandler(opts *ServerOpts) *healthCheckHandler {
 	}
 }
 
-func (h *healthCheckHandler) doHealth(w http.ResponseWriter, r *http.Request) bool {
-	var handler healthHandler
-
+func (h *healthCheckHandler) getHealthHandler(r *http.Request) (healthHandler, bool) {
 	switch r.URL.Path {
 	case h.healthZFullPath:
-		handler = h.healthZ
+		return h.healthZ, true
 	case h.readyZFullPath:
 		if h.readyZ == nil {
-			return false
+			return nil, false
 		}
-		handler = h.readyZ
-	default:
-		return false
+
+		return h.readyZ, true
 	}
 
+	return nil, false
+}
+
+func (h *healthCheckHandler) doHealth(w http.ResponseWriter, r *http.Request, handler healthHandler) {
 	if !IsHead(r) && !IsGet(r) {
 		response.Error(
 			w,
@@ -139,7 +149,7 @@ func (h *healthCheckHandler) doHealth(w http.ResponseWriter, r *http.Request) bo
 			fmt.Sprintf("incorrect method '%s' for healthz, should be '%s' or '%s'", r.Method, http.MethodHead, http.MethodGet),
 			nil,
 		)
-		return true
+		return
 	}
 
 	if handler != nil {
@@ -151,18 +161,16 @@ func (h *healthCheckHandler) doHealth(w http.ResponseWriter, r *http.Request) bo
 				err,
 			)
 
-			return true
+			return
 		}
 	}
 
 	if IsGet(r) {
 		response.OK(w, r, okHealthZResponse)
-		return true
+		return
 	}
 
 	response.Head(w, r, http.StatusOK)
-
-	return true
 }
 
 type middleWareParams struct {
