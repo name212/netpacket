@@ -8,27 +8,31 @@ import (
 	"net/url"
 )
 
-// IsFullAndValid verifies that u specifies a non-empty host and an "http" or "https" scheme.
+// IsFullAndValid verifies that u specifies a supported scheme ("http", "https", or "unix")
+// and a non-empty host (for http/https) or socket path (for unix).
 func IsFullAndValid(u *url.URL) error {
-	hasScheme := false
-	invalidScheme := false
-	hasHost := false
+	if u == nil {
+		return fmt.Errorf("url is nil")
+	}
 
 	if u.Scheme == "" {
-		hasScheme = true
-	} else if u.Scheme != SchemeHTTP && u.Scheme != SchemeHTTPS {
-		invalidScheme = true
+		return fmt.Errorf("url is not full, missing scheme")
 	}
 
-	if u.Host == "" {
-		hasHost = true
+	switch u.Scheme {
+	case SchemeHTTP, SchemeHTTPS:
+		if u.Host == "" {
+			return fmt.Errorf("url is not full, missing host for scheme '%s'", u.Scheme)
+		}
+		return nil
+	case SchemeUnix:
+		if u.Path == "" && u.Opaque == "" && u.Host == "" {
+			return fmt.Errorf("url is not full, missing socket path for scheme '%s'", u.Scheme)
+		}
+		return nil
+	default:
+		return fmt.Errorf("url has invalid scheme '%s'", u.Scheme)
 	}
-
-	if hasHost || hasScheme || invalidScheme {
-		return fmt.Errorf("url is not full, has scheme %v, invalid scheme %v, has host %v", hasScheme, invalidScheme, hasHost)
-	}
-
-	return nil
 }
 
 // GetFullPathFromURL returns u's path combined with any raw query string and fragment.
